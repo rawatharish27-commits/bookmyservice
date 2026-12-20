@@ -1,0 +1,15 @@
+services:
+  web:
+    environment:
+      COOKIE_SECURE: "true"
+      DISPATCH_WORKER: "true"
+    ports: !reset []
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in the shell}
+    depends_on:
+      web:
+        condition: service_healthy

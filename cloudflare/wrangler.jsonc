@@ -1,0 +1,12 @@
+{
+ "$schema":"node_modules/wrangler/config-schema.json",
+ "name":"bookmyservice",
+ "main":"worker.js",
+ "compatibility_date":"2026-06-01",
+ "compatibility_flags":["nodejs_compat"],
+ "workers_dev":true,
+ "containers":[{"class_name":"Marketplace","image":"../Dockerfile","image_build_context":"..","max_instances":1,"instance_type":"standard-1"}],
+ "durable_objects":{"bindings":[{"name":"APP","class_name":"Marketplace"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["Marketplace"]}],
+ "triggers":{"crons":["*/5 * * * *"]}
+}

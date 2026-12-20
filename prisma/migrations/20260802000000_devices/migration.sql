@@ -1,0 +1,9 @@
+CREATE TABLE "PushDevice" (
+ "token" TEXT PRIMARY KEY REFERENCES "Session"("token") ON DELETE CASCADE ON UPDATE CASCADE,
+ "endpoint" TEXT NOT NULL UNIQUE,
+ "auth" TEXT NOT NULL,
+ "p256dh" TEXT NOT NULL,
+ "cursor" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ "failures" INTEGER NOT NULL DEFAULT 0
+);
+CREATE UNIQUE INDEX live_listing ON "Service" ("providerId","categoryId",city) WHERE "deletedAt" IS NULL;

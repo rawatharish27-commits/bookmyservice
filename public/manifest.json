@@ -1,12 +1,14 @@
 {
-  "name": "BookYourService",
-  "short_name": "BYS",
-  "description": "India's Trusted Home Services Marketplace",
+  "name": "BookMyService",
+  "short_name": "BookMyService",
+  "id": "/",
+  "scope": "/",
+  "lang": "hi",
+  "description": "अपने शहर में घरेलू सेवाएँ बुक करें और काम पाएँ",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0f172a",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/icon-192.png",
