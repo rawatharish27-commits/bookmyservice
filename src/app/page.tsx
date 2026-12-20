@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { DownloadApp } from "@/components/welcome";
 import dynamic from "next/dynamic";
 import {
   House,
@@ -83,7 +84,7 @@ export default function Home() {
   const [data, set] = useState<Model | null>(null),
     [params, nav] = useState<Fields>({ city: cities[0], view: "Explore" }),
     [busy, wait] = useState(false),
-    [hi, lang] = useState(false),
+    [hi, lang] = useState(true),
     [message, say] = useState(""),
     [error, warn] = useState(""),
     [loading, load] = useState(true);
@@ -146,8 +147,8 @@ export default function Home() {
     let saved = "";
     try {
       saved = localStorage.city;
-      lang(localStorage.lang === "hi");
-      document.documentElement.lang = localStorage.lang === "hi" ? "hi" : "en";
+      lang(localStorage.lang !== "en");
+      document.documentElement.lang = localStorage.lang !== "en" ? "hi" : "en";
     } catch {}
     referral.current = url.searchParams.get("ref") || "";
     const c =
@@ -264,11 +265,11 @@ export default function Home() {
     ? {
         Explore: "सेवाएँ",
         Customer: "बुकिंग",
-        Provider: "पार्टनर",
+        Provider: "मेरा काम",
         Admin: "एडमिन",
         Alerts: "सूचनाएँ",
         Account: "खाता",
-        Join: "पार्टनर बनें",
+        Join: "काम पाएँ",
         Login: "लॉग इन",
       }
     : {
@@ -314,6 +315,7 @@ export default function Home() {
               ))}
             </select>
           </label>
+          <DownloadApp hi={hi} go={go} />
           <div className={user ? "navlinks mobile-tabs" : "navlinks"}>
             {tabs.map((t) => {
               const Icon = icons[t];
@@ -349,7 +351,7 @@ export default function Home() {
               document.documentElement.lang = hi ? "en" : "hi";
             }}
           >
-            {hi ? "EN" : "हिं"}
+            {hi ? "English" : "हिन्दी"}
           </button>
           {user && (
             <button
@@ -378,7 +380,11 @@ export default function Home() {
         ) : null}
         {!data ? (
           <p role="status">
-            {loading ? "Loading local services…" : "Please refresh."}
+            {loading
+              ? hi
+                ? "आपके शहर की सेवाएँ खोज रहे हैं…"
+                : "Loading local services…"
+              : "Please refresh."}
           </p>
         ) : (
           <Market.Provider
@@ -387,7 +393,7 @@ export default function Home() {
             {user && (
               <div className="row">
                 <small>
-                  {hi ? "नमस्ते" : "Hello"}, {user.name} · {user.role}
+                  {hi ? "नमस्ते" : "Hello"}, {user.name}
                 </small>
                 <button aria-label="Refresh" onClick={() => refresh(params)}>
                   <RefreshCw size={17} />
@@ -402,30 +408,35 @@ export default function Home() {
                 </Form>
               </article>
             )}
-            {["Admin", "Provider", "Customer"].includes(view) && user && (
-              <form
-                className="find"
-                key={q}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  go(view, {
-                    q: String(new FormData(e.currentTarget).get("q")),
-                  });
-                }}
-              >
-                <input
-                  name="q"
-                  defaultValue={q}
-                  aria-label="Search records"
-                  placeholder={
-                    view === "Admin"
-                      ? "Booking #, name, phone or user ID"
-                      : "Search booking #"
-                  }
-                />
-                <button>Search</button>
-              </form>
-            )}
+            {(view === "Admin" ||
+              (["Provider", "Customer"].includes(view) &&
+                (q || data.totals?.length > 0))) &&
+              user && (
+                <form
+                  className="find"
+                  key={q}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    go(view, {
+                      q: String(new FormData(e.currentTarget).get("q")),
+                    });
+                  }}
+                >
+                  <input
+                    name="q"
+                    defaultValue={q}
+                    aria-label="Search records"
+                    placeholder={
+                      view === "Admin"
+                        ? "Booking #, name, phone or user ID"
+                        : hi
+                          ? "बुकिंग नंबर"
+                          : "Search booking #"
+                    }
+                  />
+                  <button>{hi ? "खोजें" : "Search"}</button>
+                </form>
+              )}
             {view === "Explore" ? (
               <Explore
                 key={[city, slug, pin, q, partner].join()}
@@ -441,9 +452,14 @@ export default function Home() {
               <Provider />
             ) : view === "Alerts" ? (
               <article>
-                <h1>Alerts · {count}</h1>
+                <h1>
+                  {hi ? "सूचनाएँ" : "Alerts"} · {count}
+                </h1>
                 <DeviceAlerts />
-                <Form action="read" label="Mark all read" />
+                <Form
+                  action="read"
+                  label={hi ? "सब पढ़ लिया" : "Mark all read"}
+                />
                 {data.notifications.map((n) => (
                   <div key={n.id} className="line">
                     <b>
@@ -484,8 +500,10 @@ export default function Home() {
       </main>
       <footer>
         <b>BookMyService · India</b>
-        <button onClick={() => go("Policies")}>Policies & safety</button>
-        <a href={"mailto:" + (data?.contact || "")}>Support</a>
+        <button onClick={() => go("Policies")}>
+          {hi ? "नियम और सुरक्षा" : "Policies & safety"}
+        </button>
+        <a href={"mailto:" + (data?.contact || "")}>{hi ? "मदद" : "Support"}</a>
       </footer>
     </>
   );

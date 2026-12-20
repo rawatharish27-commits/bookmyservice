@@ -1,3 +1,4 @@
+import { Earnings } from "./welcome";
 import { useState } from "react";
 import { Agreement, City, Field, Form, Policies, useMarket } from "./shared";
 import { terms } from "@/lib/catalog";
@@ -20,7 +21,7 @@ export function Account({ referral }: { referral: string }) {
           checked={show}
           onChange={(e) => reveal(e.target.checked)}
         />{" "}
-        Show password
+        {hi ? "पासवर्ड दिखाएँ" : "Show password"}
       </label>
     </>
   );
@@ -32,21 +33,30 @@ export function Account({ referral }: { referral: string }) {
           <small>BOOKMYSERVICE / INDIA</small>
           <h1>
             {v === "Join"
-              ? "Local work. Your rates."
+              ? hi
+                ? "आपका काम, आपका दाम।"
+                : "Local work. Your rates."
               : hi
                 ? "आपके शहर के भरोसेमंद कारीगर"
                 : "A better way to book local."}
           </h1>
           <p>
             {v === "Join"
-              ? terms
-              : "Compare local professionals, agree on a price and keep every visit in one place."}
+              ? hi
+                ? "हर महीने काम पूरा होने पर हर अलग ग्राहक के ₹10। महीने में कुल ₹149 से ज़्यादा नहीं।"
+                : terms
+              : hi
+                ? "दाम और रिव्यू देखें। एक ही जगह से सारी बुकिंग सँभालें।"
+                : "Compare local professionals, agree on a price and keep every visit in one place."}
           </p>
+          {v === "Join" && <Earnings />}
         </aside>
         <article>
           <h2>
             {signup
-              ? "Create account"
+              ? hi
+                ? "खाता बनाएँ"
+                : "Create account"
               : v === "Forgot"
                 ? "Recover account"
                 : "Sign in / लॉग इन"}
@@ -54,19 +64,23 @@ export function Account({ referral }: { referral: string }) {
           {signup ? (
             <Form
               action="register"
-              label="Create account"
+              label={hi ? "खाता बनाएँ" : "Create account"}
               fields={{ ref: referral }}
             >
               <Field label="Full name / नाम" name="name" minLength={2} />
               <Field
-                label="Mobile (+91)"
+                label={hi ? "मोबाइल नंबर (+91)" : "Mobile (+91)"}
                 type="tel"
                 name="phone"
                 pattern="[6-9][0-9]{9}"
               />
               <Field
                 name="email"
-                label="Email · optional for recovery"
+                label={
+                  hi
+                    ? "ईमेल · पासवर्ड वापस पाने के लिए वैकल्पिक"
+                    : "Email · optional for recovery"
+                }
                 type="email"
                 required={false}
               />
@@ -75,7 +89,7 @@ export function Account({ referral }: { referral: string }) {
               <Field
                 name="confirm"
                 type={show ? "text" : "password"}
-                label="Confirm password"
+                label={hi ? "पासवर्ड फिर लिखें" : "Confirm password"}
                 minLength={8}
               />
               <label className="check">
@@ -84,7 +98,7 @@ export function Account({ referral }: { referral: string }) {
                   type="checkbox"
                   defaultChecked={v === "Join"}
                 />
-                I also offer services
+                {hi ? "मैं भी सेवा देना चाहता हूँ" : "I also offer services"}
               </label>
               <Agreement />
             </Form>
@@ -105,29 +119,43 @@ export function Account({ referral }: { referral: string }) {
             )
           ) : (
             <>
-              <Form action="login" label="Sign in">
+              <Form action="login" label={hi ? "लॉग इन करें" : "Sign in"}>
                 <Field
                   name="login"
-                  label="Mobile or email"
+                  label={hi ? "मोबाइल या ईमेल" : "Mobile or email"}
                   autoComplete="username"
                 />
                 {password}
                 <Field
                   name="otp"
-                  label="Admin authenticator code · if enabled"
+                  label={
+                    hi
+                      ? "सिर्फ़ एडमिन के लिए सुरक्षा कोड"
+                      : "Admin authenticator code · if enabled"
+                  }
                   required={false}
                   autoComplete="one-time-code"
                 />
                 <label className="check">
                   <input type="checkbox" name="remember" />
-                  Remember this device for 30 days
+                  {hi
+                    ? "30 दिन तक लॉग इन रखें"
+                    : "Remember this device for 30 days"}
                 </label>
               </Form>
-              <button onClick={() => go("Forgot")}>Forgot password?</button>
+              <button onClick={() => go("Forgot")}>
+                {hi ? "पासवर्ड भूल गए?" : "Forgot password?"}
+              </button>
             </>
           )}
           <button onClick={() => go(v === "Login" ? "Register" : "Login")}>
-            {v === "Login" ? "Create account" : "Back to sign in"}
+            {v === "Login"
+              ? hi
+                ? "खाता बनाएँ"
+                : "Create account"
+              : hi
+                ? "लॉग इन करें"
+                : "Back to sign in"}
           </button>
         </article>
       </div>
@@ -142,7 +170,7 @@ export function Account({ referral }: { referral: string }) {
       <div className="split">
         <article>
           <h2>Profile / प्रोफ़ाइल</h2>
-          <Form action="profile" label="Update profile">
+          <Form action="profile" label={hi ? "जानकारी सहेजें" : "Update profile"}>
             <Field label="Name" name="name" defaultValue={u.name} />
             <City value={u.city || city} />
           </Form>

@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' version '8.10.1' }
+
+def site = providers.gradleProperty('site').get()
+if (!(site ==~ /[a-z0-9][a-z0-9.-]*\.[a-z]{2,}/)) throw new GradleException('Supply -Psite=your.host.name without protocol or path')
+android {
+    namespace 'in.bookmyservice.market'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'in.bookmyservice.market'
+        minSdk 23
+        targetSdk 36
+        versionCode providers.gradleProperty('releaseNumber').getOrElse('1').toInteger()
+        versionName '1.0'
+        manifestPlaceholders = [domain:site, startUrl:"https://${site}/".toString()]
+        resValue 'string','asset_statements', """[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"web","site":"https://${site}"}}]""".replace('"','\\"')
+    }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }
+tasks.register('copyIcon',Copy) {
+    from '../public/icon-512.png'
+    into 'build/generated/bms/res/drawable-nodpi'
+    rename { 'launcher.png' }
+}
+android.sourceSets.main.res.srcDir 'build/generated/bms/res'
+preBuild.dependsOn copyIcon

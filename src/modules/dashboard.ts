@@ -79,6 +79,16 @@ export async function dashboard(d: Input, u: Actor | null) {
     locations,
     categories,
     ...legal,
+    sponsor:
+      process.env.SPONSOR_NAME &&
+      process.env.SPONSOR_URL?.startsWith("https://") &&
+      URL.canParse(process.env.SPONSOR_URL) &&
+      (!process.env.SPONSOR_CITY || process.env.SPONSOR_CITY === area)
+        ? {
+            name: process.env.SPONSOR_NAME.slice(0, 100),
+            url: process.env.SPONSOR_URL,
+          }
+        : null,
     contact: process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL,
     upi: process.env.PLATFORM_UPI || "",
     smtp: !!process.env.SMTP_URL,

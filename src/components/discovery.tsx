@@ -1,7 +1,12 @@
+import { Welcome, Confidence, labels } from "./welcome";
 import { BadgeCheck, ArrowUpRight, Search, Star } from "lucide-react";
 import { useState } from "react";
 import { terms, rupees, catalog } from "@/lib/catalog";
 import { Form, Field, Slot, useMarket, Listing } from "./shared";
+function lookup(q: string): Record<string, string> {
+  const slug = Object.keys(labels).find((k) => labels[k] === q);
+  return slug ? { slug } : { q };
+}
 export function Explore({
   slug,
   partner,
@@ -19,48 +24,36 @@ export function Explore({
   return (
     <>
       {!slug && !partner && !q && !pin && (
-        <section className="hero">
-          <span className="label">● {city} &nbsp; / &nbsp; INDIA</span>
-          <h1>
-            {hi ? "घर का हर काम," : "Local experts."}
-            <br />
-            <em>{hi ? "बस एक क्लिक दूर।" : "Home sorted."}</em>
-          </h1>
-          <p>
-            {hi
-              ? "कीमत की तुलना करें और अपना समय चुनें।"
-              : "Compare prices, pick a time and pay after the visit."}
-          </p>
-          <form
-            className="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              go("Explore", {
-                q: String(new FormData(e.currentTarget).get("q")),
-              });
-            }}
-          >
-            <Search />
-            <input
-              type="search"
-              required
-              name="q"
-              aria-label="Find services"
-              placeholder={hi ? "सेवा खोजें" : "Try AC, plumber or a name"}
-            />
-            <button className="gold">{hi ? "खोजें" : "Search"}</button>
-          </form>
-        </section>
+        <>
+          <Welcome />
+          <div id="services" className="row">
+            <h2>{hi ? "आपको किसकी ज़रूरत है?" : "What do you need?"}</h2>
+            <form
+              className="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                go("Explore", {
+                  ...lookup(
+                    String(new FormData(e.currentTarget).get("q")).trim(),
+                  ),
+                });
+              }}
+            >
+              <Search />
+              <input
+                type="search"
+                required
+                name="q"
+                aria-label="Find services"
+                placeholder={hi ? "सेवा खोजें" : "Try AC, plumber or a name"}
+              />
+              <button className="gold">{hi ? "खोजें" : "Search"}</button>
+            </form>
+          </div>
+        </>
       )}
       {!slug && !partner && !q && !pin && (
         <>
-          <div className="row">
-            <h2>{hi ? "सेवा चुनें" : "Explore services"}</h2>
-            <small>
-              {city} · {data.categories.filter((c) => c.isActive).length}{" "}
-              categories
-            </small>
-          </div>
           <div className="categories">
             {data.categories
               .filter((c) => c.isActive)
@@ -81,7 +74,7 @@ export function Explore({
                     alt=""
                   />
                   <b>
-                    {c.name}
+                    {hi ? labels[c.slug] || c.name : c.name}
                     <ArrowUpRight size={18} />
                   </b>
                 </a>
@@ -91,10 +84,16 @@ export function Explore({
       )}
       <div className="row">
         <h2>
-          {category?.name || q || "Professionals"} · {city}
+          {(hi && labels[slug]) ||
+            category?.name ||
+            q ||
+            (hi ? "आपके शहर के कारीगर" : "Professionals")}{" "}
+          · {city}
         </h2>
         {(slug || partner || q || pin) && (
-          <button onClick={() => go("Explore")}>All services</button>
+          <button onClick={() => go("Explore")}>
+            {hi ? "सभी सेवाएँ" : "All services"}
+          </button>
         )}
       </div>
       <form
@@ -115,9 +114,9 @@ export function Explore({
           pattern="[1-9][0-9]{5}"
           defaultValue={pin}
           inputMode="numeric"
-          placeholder="Local PIN code"
+          placeholder={hi ? "अपने इलाके का पिन कोड" : "Local PIN code"}
         />
-        <button className="outline">Filter area</button>
+        <button className="outline">{hi ? "इलाका चुनें" : "Filter area"}</button>
       </form>
       <div className="split">
         {data.services.slice(0, 24).map((s) => (
@@ -130,7 +129,7 @@ export function Explore({
             {!active
               ? "Bookings paused in this area"
               : hi
-                ? "अभी कोई मैच नहीं मिला"
+                ? "यहाँ अभी कोई कारीगर उपलब्ध नहीं है"
                 : "No matching listings yet"}
           </h3>
           <p>
@@ -142,36 +141,50 @@ export function Explore({
             <Form
               action="wait"
               fields={{ city, categoryId: String(category.id) }}
-              label="Notify me"
+              label={hi ? "मुझे बताएँ" : "Notify me"}
             />
           ) : (
             <button
               className="primary"
               onClick={() => go(user ? "Explore" : "Login")}
             >
-              {user ? "Choose category" : "Sign in for alerts"}
+              {user
+                ? hi
+                  ? "सेवा चुनें"
+                  : "Choose category"
+                : hi
+                  ? "सूचना के लिए लॉग इन करें"
+                  : "Sign in for alerts"}
             </button>
           )}
         </article>
       )}
+      <Confidence />
+      {data.sponsor && !slug && !partner && !pin && !q && (
+        <article className="row">
+          <small>{hi ? "विज्ञापन" : "Sponsored"}</small>
+          <a
+            href={data.sponsor.url}
+            rel="sponsored noreferrer noopener"
+            target="_blank"
+          >
+            {data.sponsor.name} ↗
+          </a>
+        </article>
+      )}
       <aside className="promo">
         <h2>
-          {hi ? "काम बढ़ाएँ, अपनी कीमत खुद तय करें" : "Grow your local business"}
+          {hi ? "हुनर है? अपने शहर में काम पाएँ।" : "Offer your skills locally"}
         </h2>
         <p>
-          {hi ? "फ्री लिस्टिंग। हर अलग ग्राहक पर ₹10, महीने में अधिकतम ₹149।" : terms}
+          {hi
+            ? "काम पूरा होने पर हर अलग ग्राहक के ₹10। एक महीने में अधिकतम ₹149। उसी महीने दोबारा आए ग्राहक पर कोई नया शुल्क नहीं।"
+            : terms}
         </p>
         <button className="gold" onClick={() => go(user ? "Provider" : "Join")}>
-          {hi ? "पार्टनर बनें" : "Become a partner"} →
+          {hi ? "अपनी सेवा जोड़ें" : "Offer services"} →
         </button>
       </aside>
-      <div className="actions">
-        {Object.keys(catalog).map((k) => (
-          <a key={k} href={"/" + city.toLowerCase() + "/" + k}>
-            {catalog[k as keyof typeof catalog]} · {city}
-          </a>
-        ))}
-      </div>
     </>
   );
 }
@@ -197,7 +210,9 @@ function Service({ item: s }: { item: Listing }) {
           : "New listing"}
       </p>
       <details>
-        <summary>Profile, hours & reviews</summary>
+        <summary>
+          {hi ? "परिचय, समय और रिव्यू" : "Profile, hours & reviews"}
+        </summary>
         <p>{s.provider.bio}</p>
         {s.availability.map((a) => (
           <span key={a.id}>
@@ -214,7 +229,7 @@ function Service({ item: s }: { item: Listing }) {
       </details>
       {!user ? (
         <button className="primary" onClick={() => go("Login")}>
-          Sign in to book
+          {hi ? "बुक करने के लिए लॉग इन करें" : "Sign in to book"}
         </button>
       ) : (
         s.providerId !== user.id && (
@@ -234,9 +249,9 @@ function Service({ item: s }: { item: Listing }) {
                 {hi ? "बुकिंग करें" : "Book a visit"} · {rupees(s.pricePaise)}
               </summary>
               <label>
-                Use address
+                {hi ? "पता चुनें" : "Use address"}
                 <select value={saved} onChange={(e) => choose(e.target.value)}>
-                  <option value="">New address</option>
+                  <option value="">{hi ? "नया पता" : "New address"}</option>
                   {data.saved
                     .filter((a) => a.city === s.city)
                     .map((a) => (
@@ -275,7 +290,7 @@ function Service({ item: s }: { item: Listing }) {
                 />
                 <label className="check">
                   <input name="save" type="checkbox" />
-                  Save address
+                  {hi ? "पता सहेजें" : "Save address"}
                 </label>
                 {data.worker && (
                   <label className="check">
@@ -285,7 +300,10 @@ function Service({ item: s }: { item: Listing }) {
                     lower price. Confirm scope with the replacement.
                   </label>
                 )}
-                <b>Total {rupees(s.pricePaise)} · ₹0 platform fee</b>
+                <b>
+                  {hi ? "कुल" : "Total"} {rupees(s.pricePaise)} · ₹0{" "}
+                  {hi ? "बुकिंग शुल्क" : "platform fee"}
+                </b>
               </Form>
             </details>
           </>

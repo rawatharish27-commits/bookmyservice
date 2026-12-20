@@ -4,28 +4,68 @@ export function ClientDashboard() {
   const { data, go, hi } = useMarket();
   return (
     <>
-      <h1>{hi ? "मेरी बुकिंग" : "My visits"}</h1>
-      <Summary />
-      <details>
-        <summary>Saved professionals · {data.favorites.length}</summary>
-        {data.favorites.map((f) => (
-          <button
-            key={f.id}
-            onClick={() =>
-              go("Explore", {
-                partner: f.service.providerId,
-                city: f.service.city || "",
-              })
-            }
-          >
-            {f.service.title} · {f.service.city}
-          </button>
-        ))}
-      </details>
-      <Visits />
+      <div className="dash">
+        <small>{hi ? "ग्राहक" : "Customer"}</small>
+        <h1>{hi ? "मेरी बुकिंग" : "My bookings"}</h1>
+        <p>
+          {hi
+            ? "सेवा चुनें, दाम देखें और समय तय करें। यहाँ हर बुकिंग की ताज़ा स्थिति मिलेगी।"
+            : "Choose a service, compare rates and pick a time. Track each request here."}
+        </p>
+        <button className="gold" onClick={() => go("Explore")}>
+          {hi ? "नई बुकिंग करें" : "Book a service"} →
+        </button>
+      </div>
+      {!data.totals.length && !data.favorites.length ? (
+        <div className="quick">
+          {["plumber", "electrician", "air-conditioner"].map((slug, i) => (
+            <button key={slug} onClick={() => go("Explore", { slug })}>
+              <img src={"/images/" + slug + ".webp"} alt="" />
+              {hi
+                ? ["प्लंबर", "बिजली का काम", "एसी"][i]
+                : ["Plumber", "Electrician", "AC"][i]}{" "}
+              →
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <Summary />
+          <details>
+            <summary>
+              {hi ? "पसंदीदा कारीगर" : "Saved professionals"} ·{" "}
+              {data.favorites.length}
+            </summary>
+            {data.favorites.map((f) => (
+              <button
+                key={f.id}
+                onClick={() =>
+                  go("Explore", {
+                    partner: f.service.providerId,
+                    city: f.service.city || "",
+                  })
+                }
+              >
+                {f.service.title} · {f.service.city}
+              </button>
+            ))}
+          </details>
+          <Visits />
+        </>
+      )}
     </>
   );
 }
+const statusHi: Record<string, string> = {
+  PENDING: "अनुरोध भेजा",
+  ACCEPTED: "मंज़ूर",
+  ON_THE_WAY: "रास्ते में",
+  ARRIVED: "पहुँच गए",
+  IN_PROGRESS: "काम जारी",
+  COMPLETION_PENDING: "पुष्टि बाकी",
+  COMPLETED: "पूरा हुआ",
+  CANCELLED: "रद्द",
+};
 export function Visits() {
   const { data, view, user, go, hi } = useMarket();
   const client = view === "Customer",
@@ -37,17 +77,21 @@ export function Visits() {
       <div className="actions">
         {[...flow, "CANCELLED"].map((status) => (
           <button key={status} onClick={() => go(view, { status })}>
-            {status.replaceAll("_", " ")} ·{" "}
+            {(hi && statusHi[status]) || status.replaceAll("_", " ")} ·{" "}
             {data.totals.find((t) => t.status === status)?._count || 0}
           </button>
         ))}
-        <button onClick={() => go(view)}>Clear filters</button>
+        <button onClick={() => go(view)}>
+          {hi ? "सभी दिखाएँ" : "Clear filters"}
+        </button>
       </div>
       {!data.bookings.length && (
         <div className="empty">
-          No matching visits.{" "}
+          {hi ? "ऐसी कोई बुकिंग नहीं है।" : "No matching visits."}{" "}
           {client && (
-            <button onClick={() => go("Explore")}>Find a service →</button>
+            <button onClick={() => go("Explore")}>
+              {hi ? "सेवा खोजें" : "Find a service"} →
+            </button>
           )}
         </div>
       )}
@@ -61,7 +105,9 @@ export function Visits() {
           <article key={b.id} className="booking">
             <div className="row">
               <small>{b.bookingNumber}</small>
-              <mark>{b.status.replaceAll("_", " ")}</mark>
+              <mark>
+                {(hi && statusHi[b.status]) || b.status.replaceAll("_", " ")}
+              </mark>
             </div>
             <h3>
               {b.service.title} · {rupees(b.agreedPaise)}

@@ -173,29 +173,39 @@ export function Agreement() {
       <input type="hidden" name="version" value={data.version} />
       <label className="check">
         <input type="checkbox" name="agree" required />I am 18+ and accept these
-        policies / मैं सहमत हूँ
+        policies / मेरी उम्र 18 साल या अधिक है और मैं इन नियमों से सहमत हूँ
       </label>
     </>
   );
 }
 export function Summary() {
-  const { data, view, go } = useMarket();
+  const { data, view, go, hi } = useMarket();
   return (
     <div className="metrics">
       {[
-        ["All visits", data.totals.reduce((n, r) => n + r._count, 0), ""],
         [
-          "Requested",
+          hi ? "कुल बुकिंग" : "All visits",
+          data.totals.reduce((n, r) => n + r._count, 0),
+          "",
+        ],
+        [
+          hi ? "नए अनुरोध" : "Requested",
           data.totals.find((t) => t.status === "PENDING")?._count || 0,
           "PENDING",
         ],
         [
-          "Completed",
+          hi ? "पूरे हुए" : "Completed",
           data.totals.find((t) => t.status === "COMPLETED")?._count || 0,
           "COMPLETED",
         ],
         [
-          view === "Customer" ? "Service spend" : "Completed value",
+          hi
+            ? view === "Customer"
+              ? "कुल खर्च"
+              : "पूरे काम का दाम"
+            : view === "Customer"
+              ? "Service spend"
+              : "Completed value",
           "₹" + (data.earnings / 100).toLocaleString("en-IN"),
           "COMPLETED",
         ],

@@ -1,7 +1,10 @@
 {
   "name": "BookMyService",
-  "short_name": "BMS",
-  "description": "India's Trusted Home Services Marketplace",
+  "short_name": "BookMyService",
+  "id": "/",
+  "scope": "/",
+  "lang": "hi",
+  "description": "अपने शहर में घरेलू सेवाएँ बुक करें और काम पाएँ",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

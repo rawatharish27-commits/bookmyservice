@@ -1,3 +1,4 @@
+import { Earnings, labels } from "../welcome";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { City, Field, Form, Listing, Summary, useMarket } from "../shared";
@@ -18,35 +19,79 @@ export function ProviderDashboard() {
   return (
     <>
       <div className="row">
-        <h1>{hi ? "सेवा पार्टनर" : "Partner workspace"}</h1>
+        <h1>{hi ? "मेरा कारोबार" : "My business"}</h1>
         {user.approved && (
           <Form
             action="online"
             label={
-              user.online ? "Online · Pause requests" : "Offline · Go online"
+              hi
+                ? user.online
+                  ? "नए अनुरोध रोकें"
+                  : "ऑनलाइन आएँ"
+                : user.online
+                  ? "Online · Pause requests"
+                  : "Offline · Go online"
             }
           />
         )}
       </div>
-      <Billing />
+      <div className="dash">
+        <small>{hi ? "अगला कदम" : "Next step"}</small>
+        <h2>
+          {!user.approved
+            ? hi
+              ? "अपने काम का नमूना भेजें"
+              : "Submit a work sample"
+            : !data.owned.length
+              ? hi
+                ? "सेवा और दाम जोड़ें"
+                : "Add a service and rates"
+              : !data.owned.some((s) => s.isApproved && s.isActive)
+                ? hi
+                  ? "सेवा की मंज़ूरी और स्थिति देखें"
+                  : "Check listing approval and availability"
+                : !user.online
+                  ? hi
+                    ? "काम लेने के लिए ऑनलाइन आएँ"
+                    : "Go online for requests"
+                  : hi
+                    ? "आए हुए अनुरोध देखें"
+                    : "Check incoming requests"}
+        </h2>
+        <p>
+          {hi
+            ? "अपना इलाका और समय तय करें। मंज़ूरी के बाद अपना लिंक ग्राहकों को भेजें।"
+            : "Choose your area and hours. Share your link after approval."}
+        </p>
+      </div>
+      <details>
+        <summary>{hi ? "कमाई का हिसाब समझें" : "Estimate your earnings"}</summary>
+        <Earnings />
+      </details>
+      {user.approved && <Billing />}
       {!user.approved ? (
         <article>
-          <h2>{user.kyc?.verificationStatus || "Become a provider"}</h2>
+          <h2>
+            {user.kyc?.verificationStatus ||
+              (hi ? "अपना परिचय दें" : "Become a provider")}
+          </h2>
           <p>
             {user.kyc?.rejectionReason ||
-              "Upload a work sample. Our team reviews your experience before you can list a service."}
+              (hi
+                ? "अपने काम की फोटो लगाएँ। जाँच के बाद आप सेवा जोड़ सकेंगे।"
+                : "Upload a work sample. Our team reviews your experience before you can list a service.")}
           </p>
-          <Form action="apply" label="Send for review">
+          <Form action="apply" label={hi ? "जाँच के लिए भेजें" : "Send for review"}>
             <Field
               name="years"
-              label="Years of experience"
+              label={hi ? "कितने साल का अनुभव है?" : "Years of experience"}
               type="number"
               min="0"
               max="80"
               defaultValue={user.experience}
             />
             <label>
-              About your work
+              {hi ? "अपने काम के बारे में लिखें" : "About your work"}
               <textarea
                 name="bio"
                 required
@@ -58,7 +103,11 @@ export function ProviderDashboard() {
               name="proof"
               type="file"
               accept="image/png,image/jpeg,image/webp"
-              label="Private work sample under 1 MB · no ID documents"
+              label={
+                hi
+                  ? "काम की फोटो 1 MB से छोटी हो। पहचान पत्र न भेजें।"
+                  : "Private work sample under 1 MB · no ID documents"
+              }
             />
           </Form>
         </article>
@@ -67,7 +116,7 @@ export function ProviderDashboard() {
           <Summary />
           <div className="split">
             <article>
-              <h2>Services & hours</h2>
+              <h2>{hi ? "सेवाएँ और समय" : "Services & hours"}</h2>
               {data.owned.map((s) => (
                 <div key={s.id}>
                   <strong>
@@ -90,7 +139,7 @@ export function ProviderDashboard() {
                 </div>
               ))}
               <details>
-                <summary>＋ Add service</summary>
+                <summary>＋ {hi ? "सेवा जोड़ें" : "Add service"}</summary>
                 <ListingForm />
               </details>
               <details>
@@ -102,7 +151,7 @@ export function ProviderDashboard() {
               </details>
             </article>
             <article>
-              <h2>Grow your business</h2>
+              <h2>{hi ? "अपना काम बढ़ाएँ" : "Grow your business"}</h2>
               <p>
                 Display this code or share your public listings. You have{" "}
                 {data.invites} referrals.
@@ -134,41 +183,49 @@ export function ProviderDashboard() {
   );
 }
 function ListingForm({ item }: { item?: Listing }) {
-  const { data, city } = useMarket();
+  const { data, city, hi } = useMarket();
   return (
     <Form
       action="listing"
       fields={{ id: item?.id || "" }}
-      label="Submit listing"
+      label={hi ? "सेवा जाँच के लिए भेजें" : "Submit listing"}
     >
       <City value={item?.city || city} />
       <label>
-        Category
+        {hi ? "सेवा चुनें" : "Category"}
         <select name="categoryId" defaultValue={item?.categoryId}>
           {data.categories
             .filter((c) => c.isActive)
             .map((c) => (
               <option value={c.id} key={c.id}>
-                {c.name}
+                {hi ? labels[c.slug] || c.name : c.name}
               </option>
             ))}
         </select>
       </label>
       <Field
         name="pins"
-        label="PIN codes separated by commas · blank for citywide"
+        label={
+          hi
+            ? "पिन कोड कॉमा से अलग लिखें। पूरे शहर के लिए खाली छोड़ें।"
+            : "PIN codes separated by commas · blank for citywide"
+        }
         required={false}
         defaultValue={item?.pins.join(",")}
       />
-      <Field name="title" label="Service title" defaultValue={item?.title} />
+      <Field
+        name="title"
+        label={hi ? "सेवा का नाम" : "Service title"}
+        defaultValue={item?.title}
+      />
       <Field
         name="description"
-        label="What is included?"
+        label={hi ? "दाम में क्या शामिल है?" : "What is included?"}
         minLength={5}
         defaultValue={item?.description}
       />
       <Field
-        label="Customer price ₹"
+        label={hi ? "ग्राहक से कितना लेंगे ₹" : "Customer price ₹"}
         type="number"
         min="1"
         name="price"
