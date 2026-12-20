@@ -31,7 +31,16 @@ export function Overview() {
       </section>
       <div className="metrics">
         {[
-          [t("वसूली बाकी", "Usage due"), rupees(r.outstanding)],
+          [
+            t("वसूली बाकी", "Outstanding"),
+            rupees(
+              r.outstanding +
+                data.contracts.reduce(
+                  (n, a) => n + Math.round(a.price * 0.15),
+                  0,
+                ),
+            ),
+          ],
           [t("खर्च व वापसी", "Expenses & refunds"), rupees(r.costs)],
           [t("शुद्ध प्राप्ति", "Net cash flow"), rupees(r.net)],
           [t("जाँच बाकी", "Pending applications"), r.applications],

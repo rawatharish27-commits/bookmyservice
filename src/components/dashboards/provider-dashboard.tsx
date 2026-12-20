@@ -68,9 +68,16 @@ export function ProviderDashboard() {
               </button>
             ))}
           </div>
-          {data.charges.some(
-            (c) => c.month === data.period && c._count >= 15,
+          {!data.portfolio.some(
+            (s) =>
+              ["GROWTH", "BUSINESS"].includes(s.kind) &&
+              s.status === "CONFIRMED" &&
+              s.ends &&
+              new Date(s.ends) > new Date(),
           ) &&
+            data.charges.some(
+              (c) => c.month === data.period && c._count >= 15,
+            ) &&
             panel === 0 && (
               <button className="outline" onClick={() => set(3)}>
                 {hi

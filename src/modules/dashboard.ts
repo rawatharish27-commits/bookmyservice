@@ -134,6 +134,7 @@ export async function dashboard(d: Input, u: Actor | null) {
     locations,
     categories,
     ...legal,
+    appleStore: process.env.APP_STORE_ID || "",
     playLive: process.env.PLAY_LIVE === "true",
     featured,
     sponsor:

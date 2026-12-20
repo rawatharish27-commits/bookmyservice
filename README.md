@@ -2,6 +2,53 @@
 
 This branch develops the original Next.js and Prisma project at 3e1b8fe. It keeps the service catalogue, marketplace data models, password compatibility and visual identity, and consolidates the demo pages and competing servers into one application. The guest booking app is separate and is not used here.
 
+## Cloudflare deployment • पहले यह पढ़ें
+
+Choose one hosting path. The full Next.js application needs a Node server and PostgreSQL. Do not upload the source ZIP to static Pages. Use an empty staging database first, take a backup before migrating, and keep local and production .env files separate. Never share tokens in chat. Do not enable a Cloudflare Cache Everything rule or a cached login could expose another user's account. Bypass caching on HTML, /api/*, /sw.js and /.well-known/*.
+
+### Option A · Cloudflare Tunnel with your own always-on server
+
+1. On a private Linux server with Docker Compose 2.24.4 or later, extract the release. Copy .env.example to .env. Set a long random alphanumeric POSTGRES_PASSWORD, ADMIN_EMAIL, ADMIN_PHONE, ADMIN_PASSWORD, SUPPORT_EMAIL, PLATFORM_UPI and COOKIE_SECURE=true. Compose supplies its internal DATABASE_URL. Protect .env with chmod 600.
+2. In Cloudflare Zero Trust create a remotely managed Cloudflared tunnel. Add a published hostname such as app.yourdomain.in with service URL http://web:3000 on the Compose network. Set the tunnel token only in the server shell or its secret manager. Do not put the token in the application .env.
+3. Run these commands from the project root using Bash. Keep the original Compose project name for upgrades. The override removes direct web port publishing and keeps the database on a private network.
+
+```bash
+read -rsp "Tunnel token " TUNNEL_TOKEN
+export TUNNEL_TOKEN
+docker compose -f compose.yaml -f compose.cloudflare.yaml up --build -d --wait
+docker compose -f compose.yaml -f compose.cloudflare.yaml ps
+unset TUNNEL_TOKEN
+node cloudflare/verify.mjs app.yourdomain.in
+```
+
+Use both compose files on subsequent updates. Never run the local launcher on the production host. Back up PostgreSQL daily outside the server. Configure Always Use HTTPS and verify the domain from a second device. Local disks are not replicated automatically.
+
+### Option B · Cloudflare Workers and Containers
+
+This path needs a Cloudflare account with Containers access, a paid Workers plan, local Docker and external persistent PostgreSQL 16 with TLS. Container storage is temporary. The supplied cron calls health every five minutes to keep background dispatch and reminders running. This can create continuous compute charges. Review pricing before deployment.
+
+1. In cloudflare run `npm ci`, `npx wrangler login`, `npm run check` and `npm run deploy`. The first deployment without secrets returns 503 intentionally. The dry run builds a Docker image but does not publish it.
+2. In Workers → bookmyservice → Settings → Variables and Secrets set DATABASE_URL, ADMIN_EMAIL, ADMIN_PHONE, ADMIN_PASSWORD, SUPPORT_EMAIL and PLATFORM_UPI as secrets in one update. The first five enable startup. Set optional mail, alerts, payment and store values from .env.example as needed. The allow-list is in cloudflare/worker.js. Deploy the configuration, let migrations complete and rotate the bootstrap login inside Account. Restart the container when rotating credentials.
+3. In Domains & Routes add the hostname under your Cloudflare zone. Choose one canonical hostname for links and cookies. After confirming it works disable the workers.dev address and persist the custom domain in wrangler.jsonc before later deployments. Set workers_dev false and routes to an array containing an object with pattern equal to your hostname and custom_domain true. Run `npm run verify -- app.yourdomain.in` inside cloudflare. Verify HTTPS, API access, signup, multiple roles and restore on staging before switching traffic.
+
+### AMC • सालाना देखभाल
+
+1. After a normal completed booking the provider opens that job, enters annual price, 1–12 visits, inclusions, exclusions and refund terms. Sending requires explicit agreement to a 15% platform share. Only one current offer per original booking is allowed.
+2. Customer → My bookings shows the offer and accepts or declines it. The customer pays the provider directly. Provider → Work activates only after checking the full payment. Coverage lasts 365 days. Unpaid offers can be withdrawn. There is no auto-debit.
+3. The customer picks the next free visit at the original address with the original service and provider. Dates must be within coverage and normal availability. Only one open visit is allowed. Cancellation frees the visit. Covered work cannot be repriced or reassigned. Completion creates a paid zero-value statement without a second platform fee. The worker checks hourly for visit reminders, a 14-day renewal reminder and expiry. An expired plan can be replaced from the original booking. Renewal needs fresh approval and payment.
+4. The provider pays the 15% share to the platform separately. Under Admin → Revenue compare the transfer against the bank and enter the UTR against the agreement. For a ₹1,000 agreement this books ₹150 once. Unpaid shares are outstanding. Never record the total customer price as platform revenue. Support must handle active cancellations, refunds and unavailable providers manually.
+
+### Business • टीम और स्टॉक
+
+Approved providers with an active Business plan use Team & stock to add staff, record today's attendance in IST, pause staff, add SKU, cost and low-stock limits, and record inbound and outbound material. A job number can link usage to an owned job. A stock movement does not change the customer bill. Assign a staff member on an accepted job. The provider remains responsible for status changes. Staff are internal roster records without login credentials. Expiry leaves historical data readable. The current view shows the last 31 attendance entries and 20 movements per part. Keep statutory payroll and tax records separately.
+
+### Razorpay and Google ads
+
+- Configure Razorpay test credentials and a separate random RAZORPAY_WEBHOOK_SECRET. Subscribe https://YOUR-HOST/api/razorpay to payment_link.paid, payment_link.expired and payment_link.cancelled. Allow server requests through the WAF without an interactive challenge on this route. The signed raw body triggers a fresh payment-link lookup. Only matching full payments can activate a plan once. Keep manual Verify payment available for delays. Test success, failure, duplicate notifications and expiry in sandbox. Switch keys and webhook secret together after account approval.
+- AdSense on /business requires ADSENSE_CLIENT in ca-pub-XXXXXXXXXXXXXXXX format and ADSENSE_SLOT. After domain approval check /ads.txt. The optional unit loads after the visitor opts in. Disable automatic ads on the domain to keep transactional screens ad-free. Use a Google-certified CMP where required before enabling ads. This opt-in is not a substitute for a required CMP.
+- For the Expo app use a custom development build with EXPO_PUBLIC_ADMOB_MODE=test and Google's sample IDs. Expo Go cannot load the native SDK. Test the sponsor option on /business. The app requests UMP consent before banner initialization. Live builds require EXPO_PUBLIC_ADMOB_MODE=live, ADMOB_ANDROID_APP, ADMOB_IOS_APP and platform-specific EXPO_PUBLIC_ANDROID_BANNER and EXPO_PUBLIC_IOS_BANNER in EAS. Set ADMOB_PUBLISHER on the web server to pub-XXXXXXXXXXXXXXXX for /app-ads.txt. Configure AdMob privacy messages, store disclosures and developer website first. Never test by clicking live ads.
+- Set APP_STORE_ID on the server only after Apple publication. In mobile use `npx eas-cli submit --platform android --profile production --id BUILD_ID` for the chosen Android internal draft and the corresponding ios command for TestFlight. Run inside your own configured EAS project with signing credentials. First Play upload may require manual Console submission. Complete Apple App Review, Play review and physical-device acceptance separately. Verify billing rules for paid plans and ads before distribution.
+
 ## Website and mobile release
 
 The homepage is the public website and the installed app. It uses the same HTTPS origin, PostgreSQL and account session model. Hindi is the first language. The language button remembers English on the same browser. Some detailed policies, system messages and staff controls are English. The three-step demo creates no bookings. Provider estimates use the real monthly fee function and exclude materials, travel and taxes.
@@ -21,7 +68,7 @@ The android folder is a Trusted Web Activity. It opens this same site. The appli
 
 ### Direct sponsorship revenue
 
-Sell a fixed monthly placement to a local business with a written agreement. For example, a ₹500 monthly placement earns ₹500 only after the sponsor pays. Set SPONSOR_NAME, SPONSOR_URL (approved HTTPS destination), and optionally SPONSOR_CITY (one exact city name, blank for all). Restart and verify the labelled placement below the home FAQ in both the website and installed app. Clear the variables when the agreement ends. Database campaigns take priority over the environment fallback. Review destinations and keep records of invoices and payments manually. No per-click revenue, third-party ad SDK, ad tracking, or automated sponsor collection is enabled.
+Sell a fixed monthly placement to a local business with a written agreement. For example, a ₹500 monthly placement earns ₹500 only after the sponsor pays. Set SPONSOR_NAME, SPONSOR_URL (approved HTTPS destination), and optionally SPONSOR_CITY (one exact city name, blank for all). Restart and verify the labelled placement below the home FAQ in both the website and installed app. Clear the variables when the agreement ends. Database campaigns take priority over the environment fallback. Review destinations and keep records of invoices and payments manually. Direct sponsorship is separate from optional Google advertising.
 
 ## Revenue rules
 
@@ -30,13 +77,13 @@ Sell a fixed monthly placement to a local business with a written agreement. For
 - Growth costs ₹149 and Business ₹399 for 30 days, starting on verification. During this period no new usage fees accrue. Past dues stay payable. There is no auto-renewal. Creation limits are 3, 10 and 30 listings. Expiration preserves existing listings and prevents further additions over the base limit. Business currently offers a higher listing limit, not staff payroll or inventory management.
 - Paid promotion options cost ₹19 for one day, ₹99 for seven days, ₹299 for 30 days or ₹499 for a festival period of 30 days. Only approved online providers with available listings appear. Sponsored placement does not change review scores or guarantee work. One promotion and one subscription can run together.
 - Admin → Commerce records bank-confirmed advertising income, AMC service share, commercial revenue, affiliate earnings, expenses and refunds. Enter a unique reference of 6–60 letters, digits or hyphens. Record only the platform share. Cash flow equals verified receipts less recorded expenses and refunds. It excludes unrecorded liabilities and taxes. A refund entry does not send money or cancel a contract. Campaigns start at midnight IST and stop before the selected end date. Counters are raw browser events, unsuitable for pay-per-click billing. Use flat rates and reconcile receipts with bank records.
-- The /business page accepts enquiries via email for advertising, AMC, supplier and office partnerships. Actual contracts, fulfilment and invoicing are handled by the operator. AdSense, AdMob and inventory checkout are not connected.
+- The /business page accepts enquiries via email for advertising, AMC, supplier and office partnerships. Provider AMC contracts run from completed bookings. Commercial and affiliate agreements and physical inventory sales remain operator-managed.
 
 ### Payment setup
 
 For manual collection set PLATFORM_UPI. Verify bank credit, payer, exact amount and UTR before approving. Usage dues appear under Revenue. Plans and promotions appear under Commerce. A repeated reference cannot be submitted for another payment. A rejected plan does not grant benefits.
 
-For online plan checkout configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET together in the server environment. Test using sandbox credentials first. In Provider → Plans choose a product, create a hosted link, open it and return to **Verify payment**. The server checks the link, provider, product, status, currency and full amount before activation. Payment links expire after 30 minutes. Recheck expired unpaid links before creating another. Verification is user-triggered. It does not run as a background webhook. Reconcile interrupted payments manually against the gateway. Never retry a debit without checking the gateway. Disable online checkout by clearing both settings only after pending transactions are resolved. Do not offer digital purchases inside a store build until its billing rules have been reviewed.
+For online plan checkout configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET together in the server environment. Test using sandbox credentials first. In Provider → Plans choose a product, create a hosted link, open it and return to **Verify payment**. The server checks the link, provider, product, status, currency and full amount before activation. Payment links expire after 30 minutes. Recheck expired unpaid links before creating another. Webhook verification and manual verification share the same server checks. Reconcile interrupted payments manually against the gateway. Never retry a debit without checking the gateway. Disable online checkout by clearing both settings only after pending transactions are resolved. Do not offer digital purchases inside a store build until its billing rules have been reviewed.
 
 ### Staff and access
 
@@ -155,6 +202,6 @@ The script reads SQLite in read-only mode, checks integrity, rejects unexpected 
 
 - src/app handles routes, src/components holds the role dashboards and forms, src/modules owns authorisation, search, operations, bookings, dispatch, fees and notifications. The original Prisma schema remains in prisma/schema.prisma. All deployment paths use one Node application and PostgreSQL.
 - The previous pages had client-selected roles, simulated activity, hardcoded prices and duplicate server paths. These have been consolidated into authenticated workflows. Listing prices come from providers. The previous customer percentage fee is disabled. Search and booking support Mumbai, Palwal, Hodal, Ballabhgarh and Faridabad. PIN matching uses provider input. No GPS or live distance calculation occurs.
-- The original schema retains historical wallet, commission, payout, coupon and area-manager data. The old side servers, dummy screens, franchise and AMC tools, automated wallet/payout operations, SMS, live GPS, customer gateway checkout and automated refunds are outside this release. English is complete for core operations. Hindi assistance covers navigation and selected customer and partner screens. Work-sample review is manual and is not identity verification. Direct support is required for unverified phone-only accounts that lose access.
+- The original schema retains historical wallet, commission, payout, coupon and area-manager data. The old side servers, dummy screens, legacy franchise tools, automated wallet/payout operations, SMS, live GPS, customer gateway checkout and automated refunds are outside this release. English is complete for core operations. Hindi assistance covers navigation and selected customer and partner screens. Work-sample review is manual and is not identity verification. Direct support is required for unverified phone-only accounts that lose access.
 - Run `node --test tests/launcher.mjs`, `npm run check` and `npm test`. Database tests require **a disposable database named bms_test** with migrations and seed complete and DATABASE_URL, ADMIN_EMAIL and ADMIN_PASSWORD exported. They insert test data. Without that URL only the pricing test runs. CI uses an isolated PostgreSQL instance and verifies the container and backup restore. Tests do not replace live bank, SMTP, push, privacy or device acceptance checks.
 - Before public launch, have the operator review all fifteen policy texts, applicable GST and local consumer obligations, customer support staffing, payment instructions, refunds, retention and deletion. Verify real providers in each launch locality. Use separate staging credentials. No API keys or user data are bundled.

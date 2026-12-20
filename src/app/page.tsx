@@ -341,7 +341,12 @@ export default function Home() {
               </select>
             </label>
           )}
-          <DownloadApp live={data?.playLive} hi={hi} go={go} />
+          <DownloadApp
+            apple={data?.appleStore}
+            live={data?.playLive}
+            hi={hi}
+            go={go}
+          />
           <div className={user ? "navlinks mobile-tabs" : "navlinks"}>
             {tabs.map((t) => {
               const Icon = icons[t];

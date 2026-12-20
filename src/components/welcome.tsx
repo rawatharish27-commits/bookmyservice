@@ -270,11 +270,13 @@ export function Welcome() {
 }
 type InstallEvent = Event & { prompt: () => Promise<void> };
 export function DownloadApp({
+  apple,
   hi,
   go,
   live,
 }: {
   live?: boolean;
+  apple?: string;
   hi: boolean;
   go: (tab: string) => void;
 }) {
@@ -352,6 +354,11 @@ export function DownloadApp({
             {store?.startsWith(
               "https://play.google.com/store/apps/details?",
             ) && <a href={store}>Google Play</a>}
+            {apple && /^\d{6,12}$/.test(apple) && (
+              <a href={"https://apps.apple.com/app/id" + apple}>
+                Apple App Store
+              </a>
+            )}
             <p>
               <b>Android</b> · Chrome → ⋮ →{" "}
               {t(

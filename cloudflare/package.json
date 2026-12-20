@@ -1,1 +1,1 @@
-{"name":"bms-cloudflare","private":true,"type":"module","scripts":{"check":"wrangler deploy --dry-run","deploy":"wrangler deploy"},"dependencies":{"@cloudflare/containers":"^0.3.7","wrangler":"^4.176.0"}}
+{"name":"bms-cloudflare","private":true,"type":"module","scripts":{"check":"wrangler deploy --dry-run","deploy":"wrangler deploy","verify":"node verify.mjs"},"dependencies":{"@cloudflare/containers":"^0.3.7","wrangler":"^4.176.0"}}
