@@ -1,0 +1,209 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { db } from "../src/lib/db";
+import { day, month, fee } from "../src/lib/catalog";
+import { booking } from "../src/modules/bookings";
+import { session, policies, Actor } from "../src/modules/core";
+import { change } from "../src/modules/operations";
+import { auth } from "../src/modules/auth";
+import { dashboard } from "../src/modules/dashboard";
+import { accrue, settlement } from "../src/modules/billing";
+import { randomUUID } from "node:crypto";
+
+test("cap, zero activity, IST month boundary", () => {
+  assert.deepEqual(
+    [0, 1, 14, 15, 16, 200].map(fee),
+    [0, 1000, 14000, 14900, 14900, 14900],
+  );
+  assert.equal(month(new Date("2026-01-31T18:29:59Z")), "2026-01");
+  assert.equal(month(new Date("2026-01-31T18:30:00Z")), "2026-02");
+});
+test(
+  "PostgreSQL marketplace lifecycle and billing",
+  { skip: !process.env.DATABASE_URL?.split("?")[0].endsWith("/bms_test") },
+  async (t) => {
+    t.after(() => db.$disconnect());
+    const version = (await policies()).version;
+    const suffix = String(Date.now()).slice(-7);
+    async function register(n: number) {
+      const phone = "9" + String(n).padStart(2, "0") + suffix;
+      const result = await auth(
+        {
+          action: "register",
+          phone,
+          name: "Test user",
+          city: "Palwal",
+          password: "test1234",
+          confirm: "test1234",
+          version,
+          agree: "on",
+        },
+        null,
+        "",
+      );
+      const actor = await session(result.token!);
+      assert(actor);
+      return actor;
+    }
+    const root = await auth(
+      {
+        action: "login",
+        login: process.env.ADMIN_EMAIL!,
+        password: process.env.ADMIN_PASSWORD!,
+      },
+      null,
+      "",
+    );
+    const owner = (await session(root.token!))!;
+    const p = await register(1),
+      c = await register(2),
+      stranger = await register(3);
+    const categoryId = String((await db.serviceCategory.findFirstOrThrow()).id);
+    const listing = {
+      action: "listing",
+      title: "Local repairs",
+      city: "Palwal",
+      categoryId,
+      price: "450",
+      description: "Home service",
+      start: "09:00",
+      end: "19:00",
+      day0: "on",
+      day1: "on",
+      day2: "on",
+      day3: "on",
+      day4: "on",
+      day5: "on",
+      day6: "on",
+    };
+    await assert.rejects(change(listing, p));
+    await change(
+      {
+        action: "apply",
+        years: "4",
+        bio: "Repairs and servicing",
+        proof: "data:image/jpeg;base64," + "a".repeat(60),
+      },
+      p,
+    );
+    await assert.rejects(change({ action: "verify", id: p.id }, stranger));
+    await change({ action: "verify", id: p.id }, owner);
+    const pro: Actor = { ...p, approved: true, role: "PROVIDER" };
+    await change(listing, pro);
+    const service = await db.service.findFirstOrThrow({
+      where: { providerId: p.id },
+    });
+    await change({ action: "publish", id: service.id }, owner);
+    const request = {
+      action: "book",
+      id: service.id,
+      date: day(2),
+      time: "11:00",
+      pin: "121102",
+      paise: "45000",
+      address: "Testing Street",
+    };
+    await assert.rejects(booking({ ...request, paise: "1" }, c));
+    const results = await Promise.allSettled([
+      booking(request, c),
+      booking(request, c),
+    ]);
+    assert.equal(results.filter((x) => x.status === "fulfilled").length, 1);
+    const b = await db.booking.findFirstOrThrow({
+      where: { providerId: p.id },
+    });
+    const step = (arg: string, revision: number, actor: Actor, values = {}) =>
+      booking(
+        { action: arg, id: b.id, revision: String(revision), ...values },
+        actor,
+      );
+    await assert.rejects(step("next", 0, stranger));
+    await step("quote", 0, pro, { reason: "Additional part", price: "500" });
+    await assert.rejects(step("next", 1, pro));
+    await step("approvePrice", 1, c);
+    for (let i = 2; i <= 4; i++) await step("next", i, pro);
+    await assert.rejects(step("next", 5, pro));
+    await db.booking.update({
+      where: { id: b.id },
+      data: { scheduledDate: day(-1) },
+    });
+    await step("next", 5, pro);
+    await step("next", 6, pro);
+    await assert.rejects(step("next", 7, pro));
+    assert.equal(
+      await db.providerCharge.count({ where: { providerId: p.id } }),
+      0,
+    );
+    await step("next", 7, c);
+    await assert.rejects(step("next", 7, c));
+    await step("received", 8, pro, { method: "UPI" });
+    await step("review", 9, c, { rating: "5" });
+    assert.equal(
+      (await db.invoice.findFirstOrThrow({ where: { bookingId: b.id } }))
+        .totalAmount,
+      500,
+    );
+    const clients = await Promise.all(
+      Array.from({ length: 16 }, (_, n) =>
+        db.user.create({
+          data: {
+            name: "Sample",
+            phone: "8" + String(n).padStart(2, "0") + suffix,
+            roleId: 1,
+            passwordHash: "disabled",
+          },
+        }),
+      ),
+    );
+    async function simulate(clientId: string, date: Date) {
+      return db.$transaction(async (tx) => {
+        const job = await tx.booking.create({
+          data: {
+            clientId,
+            serviceId: service.id,
+            providerId: p.id,
+            bookingNumber: randomUUID(),
+            scheduledDate: day(),
+            scheduledTime: "09:00",
+            basePrice: 500,
+            finalPrice: 500,
+            status: "COMPLETED",
+            serviceAddress: "Testing Street",
+          },
+        });
+        await accrue(tx, job, date);
+      });
+    }
+    await simulate(c.id, new Date());
+    await Promise.all(clients.map((v) => simulate(v.id, new Date())));
+    const where = { providerId: p.id, month: month() };
+    const charges = await db.providerCharge.findMany({ where });
+    assert.equal(charges.length, 17);
+    assert.equal(
+      charges.reduce((sum, r) => sum + r.paise, 0),
+      14900,
+    );
+    assert.equal(charges.filter((r) => r.paise === 900).length, 1);
+    await simulate(c.id, new Date("2022-05-02"));
+    const reference = "UTR" + suffix;
+    await settlement(
+      { action: "settle", reference, month: month(), paise: "14900" },
+      pro,
+    );
+    const transfer = await db.settlement.findUniqueOrThrow({
+      where: { reference },
+    });
+    await assert.rejects(
+      settlement({ action: "approveTransfer", id: transfer.id }, pro),
+    );
+    await settlement({ action: "approveTransfer", id: transfer.id }, owner);
+    await assert.rejects(
+      settlement({ action: "approveTransfer", id: transfer.id }, owner),
+    );
+    assert(!("bookings" in (await dashboard({}, null))));
+    await change({ action: "block", id: c.id }, owner);
+    await assert.rejects(
+      auth({ action: "login", login: c.phone, password: "test1234" }, null, ""),
+    );
+  },
+);

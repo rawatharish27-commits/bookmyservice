@@ -59,3 +59,7 @@ coverage/
 # Skills directory
 /skills/
 screenshot-full.png
+
+backups/
+*.dump
+*.sqlite*

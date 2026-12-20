@@ -1,43 +1,41 @@
 {
   "name": "bookmyservice",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
-    "dev": "next dev --port 3000",
-    "dev:api": "cd mini-services/api-service && bun --hot index.ts",
-    "build": "next build",
-    "start": "next start --port 3000",
-    "lint": "npx eslint src/ --max-warnings=500 2>&1 || true",
-    "db:push": "npx prisma db push",
-    "db:seed": "npx tsx prisma/seed.ts"
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start -H 0.0.0.0",
+    "setup": "prisma migrate deploy && tsx --env-file-if-exists=.env prisma/seed.ts",
+    "test": "tsx --test tests/*.ts",
+    "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@base-ui/react": "^1.5.0",
-    "@eslint/js": "^10.0.1",
-    "@prisma/client": "6.6.0",
+    "@prisma/client": "6.19.2",
     "bcryptjs": "^3.0.3",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "cmdk": "^1.1.1",
-    "jose": "^6.2.3",
     "lucide-react": "^1.16.0",
     "next": "^16.2.6",
+    "nodemailer": "^10.6.8",
+    "otpauth": "^9.4.1",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "recharts": "^3.8.1",
-    "tailwind-merge": "^3.6.0",
-    "typescript-eslint": "^8.60.1"
+    "zod": "^4.3.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.0",
-    "@types/node": "25.8.0",
-    "@types/react": "19.2.15",
-    "eslint": "^10.4.1",
-    "eslint-config-next": "^16.2.6",
-    "postcss": "^8.5.15",
-    "prisma": "6.6.0",
-    "tailwindcss": "4",
-    "tailwindcss-animate": "^1.0.7",
-    "typescript": "6.0.3"
+    "@types/node": "^24",
+    "@types/nodemailer": "^8",
+    "@types/react": "^19",
+    "prettier": "^3.8",
+    "prisma": "6.19.2",
+    "tsx": "^4.21",
+    "typescript": "^5.9"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.1"
   }
 }

@@ -3,14 +3,14 @@
     "target": "ES2017",
     "lib": [
       "dom",
-      "dom.iterable",
+      "dom.iterable","dom.asynciterable",
       "esnext"
     ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
-    "noImplicitAny": false,
+    "noImplicitAny": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",

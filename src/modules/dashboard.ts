@@ -1,0 +1,252 @@
+import { db } from "../lib/db";
+import { Actor, Input, admin, policies } from "./core";
+import { live } from "./bookings";
+import { month, cities } from "../lib/catalog";
+const person = { id: true, name: true };
+const roleView = { ...person, phone: true };
+const listing = {
+  availability: true,
+  category: true,
+  provider: {
+    select: { ...person, bio: true, experience: true, unavailableDates: true },
+  },
+  reviews: {
+    where: { isFlagged: false },
+    orderBy: { createdAt: "desc" as const },
+    take: 5,
+    select: { rating: true, comment: true },
+  },
+};
+export async function dashboard(d: Input, u: Actor | null) {
+  const area = cities.includes(d.city) ? d.city : "Mumbai";
+  const [locations, categories, legal] = await Promise.all([
+    db.serviceArea.findMany({ orderBy: { city: "asc" } }),
+    db.serviceCategory.findMany({ orderBy: { id: "asc" } }),
+    policies(),
+  ]);
+  const enabled = locations.some((a) => a.isActive && a.city === area);
+  const page = Math.max(0, Math.min(10000, Number.parseInt(d.page) || 0)),
+    size = 24;
+  const staff = !!u && admin(u.role),
+    ops = staff && d.view === "Admin",
+    pro = d.view === "Provider";
+  const q = (d.q || "").trim().slice(0, 80);
+  const services = enabled
+    ? await db.service.findMany({
+        where: {
+          ...live,
+          city: area,
+          ...(d.slug ? { category: { slug: d.slug, isActive: true } } : {}),
+          ...(d.partner ? { providerId: d.partner } : {}),
+          ...(d.pin
+            ? {
+                AND: [
+                  {
+                    OR: [{ pins: { isEmpty: true } }, { pins: { has: d.pin } }],
+                  },
+                ],
+              }
+            : {}),
+          ...(q
+            ? {
+                OR: [
+                  { title: { contains: q, mode: "insensitive" } },
+                  { provider: { name: { contains: q, mode: "insensitive" } } },
+                  { category: { name: { contains: q, mode: "insensitive" } } },
+                ],
+              }
+            : {}),
+        },
+        include: listing,
+        orderBy: [{ averageRating: "desc" }, { id: "asc" }],
+        take: size + 1,
+        skip: d.view === "Explore" ? page * size : 0,
+      })
+    : [];
+  const base = {
+    user: u,
+    services,
+    locations,
+    categories,
+    ...legal,
+    contact: process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL,
+    upi: process.env.PLATFORM_UPI || "",
+    smtp: !!process.env.SMTP_URL,
+  };
+  if (!u) return base;
+  const bookingWhere = {
+    ...(ops ? {} : pro ? { providerId: u.id } : { clientId: u.id }),
+    ...(d.status ? { status: d.status } : {}),
+    ...(q
+      ? { bookingNumber: { contains: q, mode: "insensitive" as const } }
+      : {}),
+  };
+  const [
+    bookings,
+    notifications,
+    favorites,
+    saved,
+    consent,
+    owned,
+    invites,
+    charges,
+    transfers,
+    totals,
+    earnings,
+  ] = await Promise.all([
+    db.booking.findMany({
+      where: bookingWhere,
+      take: size + 1,
+      skip: page * size,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      include: {
+        client: { select: roleView },
+        provider: { select: roleView },
+        service: { select: { title: true, city: true, categoryId: true } },
+        timeline: { orderBy: { createdAt: "asc" } },
+        invoice: true,
+        review: true,
+        disputes: { include: { messages: true } },
+        negotiations: { where: { status: "PENDING" } },
+      },
+    }),
+    db.notification.findMany({
+      where: { userId: u.id },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+    db.favorite.findMany({
+      where: { userId: u.id },
+      include: {
+        service: {
+          select: { id: true, title: true, city: true, providerId: true },
+        },
+      },
+    }),
+    db.savedAddress.findMany({ where: { userId: u.id } }),
+    db.consent.findUnique({
+      where: { userId_digest: { userId: u.id, digest: legal.version } },
+    }),
+    db.service.findMany({
+      where: { providerId: u.id, deletedAt: null },
+      include: listing,
+    }),
+    db.referral.count({ where: { referrerId: u.id } }),
+    db.providerCharge.groupBy({
+      by: ["providerId", "month"],
+      where: ops ? {} : { providerId: u.id },
+      _sum: { paise: true },
+      _count: true,
+      orderBy: { month: "desc" },
+    }),
+    db.settlement.findMany({
+      where: ops ? {} : { providerId: u.id },
+      include: { provider: { select: person } },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.booking.groupBy({
+      by: ["status"],
+      where: ops ? {} : pro ? { providerId: u.id } : { clientId: u.id },
+      _count: true,
+    }),
+    db.booking.aggregate({
+      where: {
+        ...(ops ? {} : pro ? { providerId: u.id } : { clientId: u.id }),
+        status: "COMPLETED",
+      },
+      _sum: { agreedPaise: true },
+    }),
+  ]);
+  const consoleData = ops ? await administrative(page, q) : null;
+  return {
+    ...base,
+    consent: !!consent,
+    bookings: bookings.map(
+      ({ otpCode, otpVerified, serviceLatitude, serviceLongitude, ...b }) => ({
+        ...b,
+        ...(!ops &&
+        b.providerId === u.id &&
+        ["PENDING", "COMPLETED", "CANCELLED"].includes(b.status)
+          ? {
+              client: { ...b.client, phone: "" },
+              serviceAddress: b.service.city + " " + b.pin,
+            }
+          : {}),
+      }),
+    ),
+    notifications,
+    favorites,
+    saved,
+    owned,
+    invites,
+    charges,
+    transfers,
+    totals,
+    earnings: earnings._sum.agreedPaise || 0,
+    consoleData,
+    period: month(),
+  };
+}
+async function administrative(page: number, q: string) {
+  const paging = {
+    take: 25,
+    skip: page * 24,
+    orderBy: { createdAt: "desc" as const },
+  };
+  const [users, applications, listings, logs, issues, reviews, counts, demand] =
+    await Promise.all([
+      db.user.findMany({
+        ...paging,
+        where: q
+          ? {
+              OR: [
+                { name: { contains: q, mode: "insensitive" } },
+                { phone: { contains: q } },
+                { id: q },
+              ],
+            }
+          : {},
+        select: { ...roleView, city: true, status: true, role: true },
+      }),
+      db.providerKyc.findMany({
+        ...paging,
+        select: {
+          provider: {
+            select: { ...roleView, bio: true, city: true, experience: true },
+          },
+          providerId: true,
+          verificationStatus: true,
+        },
+      }),
+      db.service.findMany({
+        ...paging,
+        include: { provider: { select: person } },
+      }),
+      db.adminLog.findMany({
+        ...paging,
+        select: {
+          action: true,
+          createdAt: true,
+          targetId: true,
+          admin: { select: person },
+        },
+      }),
+      db.dispute.findMany({
+        ...paging,
+        include: { booking: { select: { bookingNumber: true } } },
+      }),
+      db.review.findMany(paging),
+      db.user.groupBy({ by: ["roleId"], _count: true }),
+      db.waitlist.groupBy({ by: ["city", "categoryId"], _count: true }),
+    ]);
+  return {
+    users,
+    applications,
+    listings,
+    logs,
+    issues,
+    reviews,
+    counts,
+    demand,
+  };
+}
