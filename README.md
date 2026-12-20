@@ -8,20 +8,68 @@ Customers pay no platform booking fee. A provider owes ₹10 for each distinct c
 
 Providers collect their own cash or UPI service payments and acknowledge receipt. The operator collects platform dues separately. Configure PLATFORM_UPI and a monitored SUPPORT_EMAIL. Providers pay the indicated balance and enter a unique bank reference. Check the actual bank credit, reference and exact amount before accepting in Admin → Revenue. An unverified submission is not income. Incorrect submissions can be rejected. Collect by the seventh of the next month. No automatic debit, tax calculation, automatic refund, credit or debt collection is enabled. A commercial launch needs an approved refund, tax, privacy and verification process. Do not use a service statement as a GST invoice.
 
-## Local • laptop and mobile
+## Windows पर पहली बार चलाएँ
 
-1. Install Node.js 24 and Docker Desktop with Compose v2 and start Docker. Extract the whole ZIP to a writable folder. Windows users open START.bat. macOS or Linux users run sh start.sh. The launcher asks for owner email and mobile on first use, creates .env, generates a unique password and database secret, builds and starts both services. It opens http://localhost:3000. The first build requires internet. Keep .env private.
-2. Sign in with the owner email or 10-digit mobile. Change the initial password in Account. The application minimum is 8 characters, maximum 128. Choose a long unique passphrase. The bootstrap password only creates the first owner. Updating .env does not change an existing password. Clear ADMIN_PASSWORD after bootstrap if desired. Never delete POSTGRES_PASSWORD or change it without rotating the actual database password.
-3. For a phone on a trusted private Wi-Fi network, change BIND_ADDRESS in .env to the computer's LAN address and run docker compose up -d. Open http://COMPUTER-LAN-IP:3000 on the phone. Allow only private-network access. The computer and Docker must stay on. Local HTTP is for dummy test data only. Use HTTPS for real accounts. For a hosted app, open the same public HTTPS address on mobile and desktop. Use Add to Home Screen if supported. The app requires internet and is not a native APK.
-4. Stop with docker compose stop and restart with docker compose start. Do not remove volumes. Use docker compose logs web for diagnostics. Direct Node alternative with an existing PostgreSQL 16 database and .env configured: npm ci, npm run build, npm run setup, npm start. For HTTP localhost set COOKIE_SECURE=false. Restart after changing server secrets.
+1. Windows x64 पर Node.js 24 LTS और npm install करें। अगर Node 26.15.0 मौजूद है तो उसे रख सकते हैं। नए Command Prompt में `node -v` और `npm -v` चलाकर जाँचें। Local mode में Docker Desktop या अलग PostgreSQL installation की ज़रूरत नहीं है।
+2. ZIP पर **Extract All** करें। एक छोटा, writable path चुनें, जैसे `C:\BookMyService` जहाँ START.bat, package.json और scripts साथ हों। ZIP के अंदर से फ़ाइल न चलाएँ। पुराने project के ऊपर extract न करें।
+3. पहले **spawnSync docker ENOENT** मिला था? Windows को Docker executable नहीं मिला था। अगर पुराना setup कभी चला ही नहीं, तो पुराने folder का backup रखें। वही login रखने के लिए केवल पुरानी `.env` नए START.bat के पास copy करें। पुराना scripts या node_modules folder copy न करें। अगर Docker में पहले से records हैं तो नीचे Docker वाला तरीका चुनें।
+4. **START.bat** पर double-click करें। साधारण user account इस्तेमाल करें। नई installation में owner email और 10 अंकों का भारतीय mobile number भरें। Launcher password बनाकर दिखाएगा और निजी `.env` में रखेगा। पहले से `.env` है तो उसमें ADMIN_EMAIL और ADMIN_PASSWORD देखें। Local setup के लिए खाली .env.example copy न करें।
+5. पहली बार internet चालू रखें। npm packages और PostgreSQL 16 download होंगे, production build बनेगा और database तैयार होगा। कुछ मिनट लग सकते हैं। Ready दिखने पर [app खोलें](http://127.0.0.1:3000)। Browser अपने आप न खुले तो console वाला URL इस्तेमाल करें। [Health check](http://127.0.0.1:3000/api/health) में ok true होना चाहिए।
+6. Owner email या mobile से sign in करके Account में password बदलें। Password 8–128 characters का हो सकता है। बाद में .env बदलने से मौजूदा login reset नहीं होता। .env किसी को न भेजें। POSTGRES_PASSWORD को सुरक्षित रखें।
+7. काम के दौरान window खुली रखें। बंद करने के लिए Ctrl+C दबाएँ और server रुकने दें। अगले दिन उसी folder से START.bat खोलें। Data `.bms-local/postgres` में रहता है।
 
-## Cloud • one web service + managed PostgreSQL
+### Startup problems
 
-Provision a private PostgreSQL 16 database and point DATABASE_URL at its TLS connection string. Create a Docker web service using this directory as the build context. The supplied Dockerfile runs migrations, seeds configuration once, then starts Next.js using PORT (default 3000). No public database port is needed. With a native Node host use Node 24, install dev dependencies for Prisma and tsx, build with npm ci --include=dev and npm run build, start with npm run setup && npm start. A static host cannot run this app.
+Run these commands individually in **Command Prompt** in the folder containing START.bat. In PowerShell use `.\START.bat` instead.
 
-Set ADMIN_EMAIL, ADMIN_PHONE, ADMIN_PASSWORD, COOKIE_SECURE=true, SUPPORT_EMAIL and PLATFORM_UPI through host secrets. Optional SMTP_URL and MAIL_FROM enable email verification and recovery. ADMIN_TOTP_SECRET accepts a base32 authenticator secret for administrative logins. It is shared if multiple admins exist. Restrict administrative access and use individual MFA through an identity proxy before a multi-admin launch. Test the owner login before removing bootstrap credentials. Use an HTTPS domain, request limits, rate limits at the reverse proxy, database backups, monitoring and a privacy-reviewed hosting region. GET /api/health should return HTTP 200. Test signup, KYC, paid balance reconciliation, cancellation and restore on staging first. Hosting, domain, SMS, email and bank costs depend on your vendors.
+| Situation | Action |
+| --- | --- |
+| Check the installation | `START.bat --doctor` reports Node, npm, optional Docker and data presence without showing credentials. A missing Docker message is normal in local mode. |
+| Verify and exit | With the server stopped, run `START.bat --smoke`. This runs normal setup including migrations, checks health and the five service areas, then exits. |
+| Web port busy | Open the existing app or stop the other process. For native mode put `PORT=3001` in .env and restart. Use the new URL. |
+| Database port busy | Stop the web server first. Run `START.bat --stop` to stop this folder's portable database if still running. Set `LOCAL_DB_PORT=55433` in .env and retry. Default is 55432. |
+| Missing npm, download failure or denied write | Check node and npm in a new terminal, free disk space, folder permissions, `npm ping`, network and proxy. Read the first failure above the summary. Fix the cause and rerun. Keep antivirus and TLS checks enabled. |
+| Broken package cache | Stop web and database. Rename only the marker files dependencies, postgres-binaries and build inside .bms-local if present. Relaunch to reinstall and rebuild. Preserve the postgres directory. |
+| Login fails or setup reports missing secrets | Check that the file is named .env, not .env.txt. Restore the matching .env from backup. Use COOKIE_SECURE=false only for local HTTP. For a failed first attempt with no data, move the incomplete .env to a private backup and relaunch. |
+| Database initialization failed | Read .bms-local/postgres.log and console output. Preserve the entire data folder. If the directory is incomplete and has never held records, move it aside while stopped and retry. For existing records restore a verified backup. |
+| DATABASE_URL detected | Check both Windows environment variables and .env. Remove the variable from this local session and local config for portable mode. Only use BMS_MODE=external with a dedicated, backed-up PostgreSQL test database. Setup applies migrations. |
+
+On macOS or Linux run `sh start.sh` as a regular user with Node 24 or 26 and npm. The same flags work, e.g. `sh start.sh --doctor`. Portable packages target x64 and arm64 on macOS and Linux, and x64 on Windows. For another architecture use a supported Docker host or external database.
+
+### Mobile and desktop
+
+For a private test, connect both devices to trusted Wi-Fi. Run `ipconfig` on the Windows PC and find its Wi-Fi IPv4 address. Stop the app, change BIND_ADDRESS in .env to that address, for example `BIND_ADDRESS=192.168.1.20`, then restart. Allow the web port only on the private network. Open `http://192.168.1.20:3000` on the phone using your actual IP and port. Keep the PC awake. Do not expose PostgreSQL or forward router ports. Use dummy data over HTTP. Restore BIND_ADDRESS=127.0.0.1 afterwards. For real use open the hosted HTTPS URL from either device and optionally use Add to Home Screen. This is a web app.
+
+### Optional Docker Desktop
+
+Portable and Docker databases are separate. For an existing Compose installation, back up first, keep its original .env, Compose project name and volume. Check `docker compose ls` and `docker volume ls`. If the folder changed, set COMPOSE_PROJECT_NAME in .env to the original project name. Starting a different project can show an empty database.
+
+1. Start Docker Desktop in Linux containers mode. In a new terminal verify `docker --version`, `docker compose version` (2.20+) and `docker info`. If missing, check PATH and reopen the terminal after installation.
+2. Run `START.bat --docker`. Add `BMS_MODE=docker` to an existing .env for future double-clicks. Keep port 3000 free. Compose builds and starts both services in the background.
+3. Use `docker compose ps`, `docker compose logs web`, `docker compose stop` and `docker compose start`. Never use down -v on data you need.
+
+## Cloud deployment
+
+1. Back up first. Provision an empty managed PostgreSQL 16 database in the selected region. Use a private TLS connection URL, URL-encode credentials and restrict database access. Local data does not transfer automatically.
+2. In Render choose **New → Blueprint** and connect your copy of the repository. Select the **marketplace** branch with render.yaml at its root. Review the Singapore region and plan. The Blueprint creates only the Docker web service. If your host cannot select this branch, create a Docker Web Service manually from marketplace with repository root as context, ./Dockerfile and health path /api/health.
+3. Enter DATABASE_URL, ADMIN_EMAIL, ADMIN_PHONE (10 Indian digits), ADMIN_PASSWORD (unique 8–128 characters), SUPPORT_EMAIL and PLATFORM_UPI as private host settings. Confirm COOKIE_SECURE=true and DISPATCH_WORKER=true. Configure SMTP_URL and MAIL_FROM for verification and recovery. Never upload your local .env or .bms-local. Do not set BIND_ADDRESS on the cloud service.
+4. Apply the Blueprint or deploy manually. The image installs dependencies and builds Next.js. Startup runs migrations, seeds missing configuration and starts the app on the host PORT. Inspect build and startup logs. Automatic deployment is off in render.yaml. Deploy later commits manually after backup and staging checks.
+5. Open `https://YOUR-HOST/api/health` and confirm HTTP 200 with ok true. Verify owner login, change the initial password, and test customer signup, provider approval, bookings, cancellations, completion, billing and recovery on staging. Enable HTTPS, monitoring, reverse-proxy limits and daily backups before public access. Free services may sleep and delay alerts. Choose an always-on worker-capable plan for reliable dispatch. Vendor fees and free-tier limits may apply.
+
+For a native Node 24 cloud service use the same settings, install dev dependencies for Prisma and tsx, and configure the host commands below. A static host cannot run the API.
+
+```sh
+# Build
+npm ci --include=dev && npm run build
+# Start
+npm run setup && npm start
+```
+
+ADMIN_TOTP_SECRET optionally enables a shared base32 authenticator secret for administrative sign-in. Use individual MFA through an identity proxy before multi-admin use.
 
 ## Backup and upgrade
+
+For portable mode stop the app and run `START.bat --stop` before copying. Back up .env and the complete .bms-local/postgres directory together, encrypted outside the project. To upgrade on the same machine with the same PostgreSQL 16 platform, extract into a new folder, restore these two items at their original relative paths before first start, then launch and check sign-in and records. Keep the original stopped copy until validation. Use pg_dump and pg_restore for cross-platform transfers.
 
 Back up before upgrading. With Compose use the following from a shell supporting binary redirect, e.g. Bash or cmd.exe.
 
@@ -64,5 +112,5 @@ The script reads SQLite in read-only mode, checks integrity, rejects unexpected 
 - src/app handles routes, src/components holds the role dashboards and forms, src/modules owns authorisation, search, operations, bookings, dispatch, fees and notifications. The original Prisma schema remains in prisma/schema.prisma. All deployment paths use one Node application and PostgreSQL.
 - The previous pages had client-selected roles, simulated activity, hardcoded prices and duplicate server paths. These have been consolidated into authenticated workflows. Listing prices come from providers. The previous customer percentage fee is disabled. Search and booking support Mumbai, Palwal, Hodal, Ballabhgarh and Faridabad. PIN matching uses provider input. No GPS or live distance calculation occurs.
 - The original schema retains historical wallet, commission, payout, coupon and area-manager data. The old side servers, dummy screens, franchise and AMC tools, automated wallet/payout operations, SMS, live GPS, gateway checkout and automated refunds are outside this release. English is complete for core operations. Hindi assistance covers navigation and selected customer and partner screens. Work-sample review is manual and is not identity verification. Direct support is required for unverified phone-only accounts that lose access.
-- Run npm run check and npm test. Database tests require **a disposable database named bms_test** with migrations and seed complete and DATABASE_URL, ADMIN_EMAIL and ADMIN_PASSWORD exported. They insert test data. Without that URL only the pricing test runs. CI uses an isolated PostgreSQL instance and verifies the container and backup restore. Tests do not replace live bank, SMTP, push, privacy or device acceptance checks.
+- Run `node --test tests/launcher.mjs`, `npm run check` and `npm test`. Database tests require **a disposable database named bms_test** with migrations and seed complete and DATABASE_URL, ADMIN_EMAIL and ADMIN_PASSWORD exported. They insert test data. Without that URL only the pricing test runs. CI uses an isolated PostgreSQL instance and verifies the container and backup restore. Tests do not replace live bank, SMTP, push, privacy or device acceptance checks.
 - Before public launch, have the operator review all fifteen policy texts, applicable GST and local consumer obligations, customer support staffing, payment instructions, refunds, retention and deletion. Verify real providers in each launch locality. Use separate staging credentials. No API keys or user data are bundled.
