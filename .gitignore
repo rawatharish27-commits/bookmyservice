@@ -63,3 +63,5 @@ screenshot-full.png
 backups/
 *.dump
 *.sqlite*
+
+.bms-local/

@@ -41,3 +41,33 @@ jobs:
           docker compose exec -T db createdb -U postgres restored
           docker compose exec -T db pg_restore -U postgres -d restored --exit-on-error < /tmp/test.dump
           docker compose exec -T db psql -U postgres restored -Atc 'SELECT count(*) FROM "ServiceArea"' | grep -x 5
+  windows-local:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24.x, 26.x]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Reproduce previous launcher configuration
+        shell: pwsh
+        run: |
+          @'
+          ADMIN_EMAIL=ci@example.test
+          ADMIN_PHONE=9000000000
+          ADMIN_PASSWORD=Local123
+          POSTGRES_PASSWORD=localDbOnly
+          COOKIE_SECURE=false
+          BIND_ADDRESS=127.0.0.1
+          '@ | Set-Content .env -Encoding ascii
+      - name: Windows START.bat without Docker
+        shell: cmd
+        run: call START.bat --smoke
+      - name: Restart with the same database
+        shell: cmd
+        run: call START.bat --smoke

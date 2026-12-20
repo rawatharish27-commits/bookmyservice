@@ -8,3 +8,6 @@ node_modules
 *.dump
 *.db*
 backups
+
+.bms-local
+scripts/local/node_modules
