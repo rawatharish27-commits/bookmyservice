@@ -66,14 +66,9 @@ export async function commerce(d: Input, u: Actor) {
       } else {
         check(
           admin(u.role) &&
-            [
-              "AD",
-              "EXPENSE",
-              "AMC",
-              "COMMERCIAL",
-              "AFFILIATE",
-              "REFUND",
-            ].includes(kind),
+            ["AD", "EXPENSE", "COMMERCIAL", "AFFILIATE", "REFUND"].includes(
+              kind,
+            ),
         );
         paise = amount(d.amount);
         label = text(d.label, 2, 90);

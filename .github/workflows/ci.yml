@@ -109,3 +109,17 @@ jobs:
       - run: npm ci --no-audit
       - run: npx expo export --platform ios --max-workers 2
       - run: npx expo export --platform android --max-workers 2
+  cloudflare:
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix cloudflare
+      - run: npm run check --prefix cloudflare
+      - run: |
+          printf 'POSTGRES_PASSWORD=ciOnly\n' > .env
+          TUNNEL_TOKEN=example docker compose -f compose.yaml -f compose.cloudflare.yaml config --format json | node -e 'const s=JSON.parse(require("fs").readFileSync(0)).services;if(s.web.ports?.length||s.web.environment.COOKIE_SECURE!=="true"||!s.tunnel)process.exit(1)'

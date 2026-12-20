@@ -5,6 +5,7 @@ export const departments: Record<
   FINANCE: {
     tabs: ["Revenue", "Commerce", "Overview"],
     actions: [
+      "collectAMC",
       "approveTransfer",
       "rejectTransfer",
       "confirmSale",

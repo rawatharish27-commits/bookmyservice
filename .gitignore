@@ -73,3 +73,11 @@ android/local.properties
 
 mobile/.expo/
 mobile/dist/
+.wrangler/
+.dev.vars*
+*.p8
+*.p12
+*.mobileprovision
+*.pem
+*.credentials.json
+mobile/credentials.json

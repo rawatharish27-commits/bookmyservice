@@ -111,16 +111,11 @@ export function Sales({ admin = false }: { admin?: boolean }) {
               <label>
                 {t("प्रकार", "Type")}
                 <select value={kind} onChange={(e) => choose(e.target.value)}>
-                  {[
-                    "AD",
-                    "EXPENSE",
-                    "REFUND",
-                    "AMC",
-                    "COMMERCIAL",
-                    "AFFILIATE",
-                  ].map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
+                  {["AD", "EXPENSE", "REFUND", "COMMERCIAL", "AFFILIATE"].map(
+                    (k) => (
+                      <option key={k}>{k}</option>
+                    ),
+                  )}
                 </select>
               </label>
               <Field

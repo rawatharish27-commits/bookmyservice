@@ -91,10 +91,13 @@ export async function gateway(d: Input, u: Actor) {
     });
     return { message: "Payment link ready · नीचे भुगतान लिंक खोलें" };
   }
+  return reconcile(text(d.id), u.id);
+}
+export async function reconcile(id: string, ownerId: string) {
   const row = await db.sale.findFirstOrThrow({
     where: {
-      id: text(d.id),
-      ownerId: u.id,
+      id,
+      ownerId,
       status: "SUBMITTED",
       reference: { startsWith: "plink_" },
     },
@@ -106,7 +109,7 @@ export async function gateway(d: Input, u: Actor) {
   const link = await paymentLink("/" + row.reference);
   check(
     link.id === row.reference &&
-      link.notes?.provider === u.id &&
+      link.notes?.provider === ownerId &&
       link.notes.kind === row.kind &&
       link.currency === "INR" &&
       link.amount === row.paise,
@@ -121,7 +124,7 @@ export async function gateway(d: Input, u: Actor) {
     409,
   );
   await db.$transaction(async (tx) => {
-    await lock(tx, u.id);
+    await lock(tx, ownerId);
     const starts = new Date(),
       ends = new Date(
         +starts + plans[row.kind as keyof typeof plans].days * 86400000,
@@ -142,7 +145,7 @@ export async function gateway(d: Input, u: Actor) {
       "Already reviewed",
       409,
     );
-    await notify(tx, u.id, row.kind + " · " + status, row.reference);
+    await notify(tx, ownerId, row.kind + " · " + status, row.reference);
   });
   return {};
 }

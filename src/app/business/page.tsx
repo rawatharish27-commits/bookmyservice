@@ -1,3 +1,4 @@
+import { GoogleAd } from "@/components/google-ad";
 import { cities, plans, rupees, terms, hindiTerms } from "@/lib/catalog";
 export const dynamic = "force-dynamic";
 export default function Business() {
@@ -50,6 +51,13 @@ export default function Business() {
       ))}
       <a href="/?install=1">ऐप लें / Install</a> ·{" "}
       <a href="/?policies=1">Policies & support</a>
+      {/^ca-pub-\d{16}$/.test(process.env.ADSENSE_CLIENT || "") &&
+        /^\d{6,12}$/.test(process.env.ADSENSE_SLOT || "") && (
+          <GoogleAd
+            client={process.env.ADSENSE_CLIENT!}
+            slot={process.env.ADSENSE_SLOT!}
+          />
+        )}
     </main>
   );
 }

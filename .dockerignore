@@ -13,3 +13,11 @@ backups
 scripts/local/node_modules
 android
 mobile
+cloudflare
+*.pem
+*.p8
+*.p12
+*.credentials.json
+*.jks
+*.key
+*.keystore

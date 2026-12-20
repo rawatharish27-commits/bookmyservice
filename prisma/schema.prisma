@@ -16,6 +16,10 @@ model Role {
 }
 
 model User {
+  crew              Crew[]
+  parts             Part[]
+  agreements        Agreement[]      @relation("CustomerAgreements")
+  workPlans         Agreement[]      @relation("ProviderAgreements")
   starter           Boolean          @default(false)
   sales             Sale[]
   sessions          Session[]
@@ -198,6 +202,11 @@ model ServiceAvailability {
 }
 
 model Booking {
+  technician          Crew?           @relation(fields: [technicianId], references: [id])
+  movements           Movement[]
+  agreementId         String?
+  agreement           Agreement?      @relation(fields: [agreementId], references: [id])
+  originPlans         Agreement[]     @relation("Source")
   revision            Int             @default(0)
   charge              ProviderCharge?
   quotedPaise         Int?
@@ -842,4 +851,79 @@ model Sale {
 
   @@index([ownerId, status, ends])
   @@index([kind, status, ends])
+}
+
+model Agreement {
+  receipt    String?   @unique
+  id         String    @id @default(cuid())
+  sourceId   String
+  source     Booking   @relation("Source", fields: [sourceId], references: [id])
+  providerId String
+  provider   User      @relation("ProviderAgreements", fields: [providerId], references: [id])
+  clientId   String
+  client     User      @relation("CustomerAgreements", fields: [clientId], references: [id])
+  terms      String
+  price      Int
+  visits     Int
+  status     String    @default("OFFERED")
+  starts     String?
+  until      String?
+  reminder   String?
+  createdAt  DateTime  @default(now())
+  bookings   Booking[]
+
+  @@index([providerId, status])
+  @@index([clientId, status])
+  @@index([status, until])
+}
+
+model Crew {
+  id         String       @id @default(cuid())
+  ownerId    String
+  owner      User         @relation(fields: [ownerId], references: [id])
+  name       String
+  phone      String
+  active     Boolean      @default(true)
+  bookings   Booking[]
+  attendance Attendance[]
+
+  @@unique([ownerId, phone])
+}
+
+model Attendance {
+  id      String  @id @default(cuid())
+  crewId  String
+  crew    Crew    @relation(fields: [crewId], references: [id])
+  date    String
+  present Boolean
+
+  @@unique([crewId, date])
+}
+
+model Part {
+  id        String     @id @default(cuid())
+  ownerId   String
+  owner     User       @relation(fields: [ownerId], references: [id])
+  sku       String
+  name      String
+  available Int        @default(0)
+  minimum   Int
+  cost      Int
+  movements Movement[]
+
+  @@unique([ownerId, sku])
+}
+
+model Movement {
+  id        String   @id @default(cuid())
+  partId    String
+  part      Part     @relation(fields: [partId], references: [id])
+  delta     Int
+  cost      Int
+  note      String
+  bookingId String?
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([partId, createdAt])
 }

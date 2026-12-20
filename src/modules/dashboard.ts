@@ -1,3 +1,4 @@
+import { workshopData } from "./workshop";
 import { gatewayEnabled } from "./gateway";
 import { allowed } from "../lib/access";
 import { businessStats } from "./commerce";
@@ -279,6 +280,7 @@ export async function dashboard(d: Input, u: Actor | null) {
 
   return {
     ...base,
+    ...(await workshopData(u, d.view)),
     gateway: gatewayEnabled(),
     report: can("Overview") ? await businessStats() : null,
     portfolio:

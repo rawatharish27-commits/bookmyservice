@@ -1,3 +1,4 @@
+import { Maintenance } from "../workshop";
 import { Form, Field, Slot, useMarket, Summary } from "../shared";
 import { flow, rupees } from "@/lib/catalog";
 export function ClientDashboard() {
@@ -16,6 +17,7 @@ export function ClientDashboard() {
           {hi ? "नई बुकिंग करें" : "Book a service"} →
         </button>
       </div>
+      <Maintenance />
       {!data.totals.length && !data.favorites.length ? (
         <div className="quick">
           {["plumber", "electrician", "air-conditioner"].map((slug, i) => (
@@ -149,6 +151,71 @@ export function Visits() {
                 </a>
               </p>
             )}
+            {b.agreementId && <mark>AMC · ₹0</mark>}
+            {provider && data.business && b.status === "ACCEPTED" && (
+              <Form
+                action="assign"
+                label={hi ? "काम सौंपें" : "Assign"}
+                fields={{ job: b.id }}
+              >
+                <select
+                  aria-label="Technician"
+                  name="id"
+                  required
+                  defaultValue={b.technicianId || ""}
+                >
+                  <option value="">—</option>
+                  {data.team
+                    .filter((c) => c.active)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+              </Form>
+            )}
+            {provider && b.status === "COMPLETED" && !b.agreementId && (
+              <details>
+                <summary>
+                  {hi ? "सालाना देखभाल का प्रस्ताव" : "Offer annual care"}
+                </summary>
+                <Form
+                  action="offerAMC"
+                  fields={{ id: b.id }}
+                  label={hi ? "प्रस्ताव भेजें" : "Send offer"}
+                >
+                  <Field
+                    type="number"
+                    min="1"
+                    name="price"
+                    label={hi ? "सालाना दाम ₹" : "Annual price ₹"}
+                  />
+                  <Field
+                    type="number"
+                    name="visits"
+                    min="1"
+                    max="12"
+                    label={hi ? "विज़िट की संख्या" : "Visits"}
+                  />
+                  <Field
+                    name="terms"
+                    minLength={10}
+                    label={
+                      hi
+                        ? "क्या शामिल है, खर्च और वापसी के नियम"
+                        : "Scope, exclusions and refunds"
+                    }
+                  />
+                  <label className="check">
+                    <input name="agree" type="checkbox" required />
+                    {hi
+                      ? "भुगतान मिलने पर 15% प्लेटफ़ॉर्म हिस्सा दूँगा।"
+                      : "I agree to a 15% platform share after collection."}
+                  </label>
+                </Form>
+              </details>
+            )}
             {b.specialInstructions && <p>{b.specialInstructions}</p>}
             {b.cancellationReason && <p>Cancelled · {b.cancellationReason}</p>}
             <div className="actions">
@@ -219,7 +286,7 @@ export function Visits() {
                   </Form>
                 </details>
               )}
-              {provider && early && !b.quotedPaise && (
+              {provider && !b.agreementId && early && !b.quotedPaise && (
                 <details>
                   <summary>{hi ? "नया दाम बताएँ" : "Propose new quote"}</summary>
                   <Form
@@ -237,41 +304,43 @@ export function Visits() {
                   </Form>
                 </details>
               )}
-              {client && (early || b.status === "CANCELLED") && (
-                <details>
-                  <summary>Change provider</summary>
-                  {data.services
-                    .filter(
-                      (s) =>
-                        s.categoryId === b.service.categoryId &&
-                        s.city === b.service.city &&
-                        s.providerId !== b.providerId &&
-                        s.providerId !== user.id,
-                    )
-                    .map((s) => (
-                      <Form
-                        key={s.id}
-                        action="reassign"
-                        fields={{
-                          ...fields,
-                          service: s.id,
-                          paise: String(s.pricePaise),
-                        }}
-                        label={
-                          "Request " +
-                          s.provider.name +
-                          " · " +
-                          rupees(s.pricePaise)
-                        }
-                      >
-                        <Slot s={s} />
-                      </Form>
-                    ))}
-                  <p>
-                    Available alternatives for the selected city appear here.
-                  </p>
-                </details>
-              )}
+              {client &&
+                !b.agreementId &&
+                (early || b.status === "CANCELLED") && (
+                  <details>
+                    <summary>Change provider</summary>
+                    {data.services
+                      .filter(
+                        (s) =>
+                          s.categoryId === b.service.categoryId &&
+                          s.city === b.service.city &&
+                          s.providerId !== b.providerId &&
+                          s.providerId !== user.id,
+                      )
+                      .map((s) => (
+                        <Form
+                          key={s.id}
+                          action="reassign"
+                          fields={{
+                            ...fields,
+                            service: s.id,
+                            paise: String(s.pricePaise),
+                          }}
+                          label={
+                            "Request " +
+                            s.provider.name +
+                            " · " +
+                            rupees(s.pricePaise)
+                          }
+                        >
+                          <Slot s={s} />
+                        </Form>
+                      ))}
+                    <p>
+                      Available alternatives for the selected city appear here.
+                    </p>
+                  </details>
+                )}
               {client && (i === 6 || b.status === "CANCELLED") && (
                 <button
                   onClick={() =>

@@ -147,7 +147,7 @@ export async function sweep() {
         where: { id: b.id, revision: b.revision, status: "PENDING" },
         data: {
           assignedAt: new Date(),
-          bookingType: "NORMAL",
+          bookingType: b.agreementId ? "AMC" : "NORMAL",
           revision: { increment: 1 },
         },
       });
@@ -156,7 +156,10 @@ export async function sweep() {
           tx,
           b.clientId,
           "Provider response delayed",
-          b.bookingNumber + " · You can change provider or cancel.",
+          b.bookingNumber +
+            (b.agreementId
+              ? " · Contact support or cancel."
+              : " · You can change provider or cancel."),
         );
         await notifyTeam(tx, "Follow up pending booking", b.bookingNumber);
       }

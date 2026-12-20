@@ -1,3 +1,6 @@
+import { createHmac } from "node:crypto";
+import { POST as webhook } from "../src/app/api/razorpay/route";
+import { workshop, maintain } from "../src/modules/workshop";
 import { gateway } from "../src/modules/gateway";
 import { permit } from "../src/lib/access";
 import { commerce } from "../src/modules/commerce";
@@ -273,6 +276,114 @@ test(
           permit("VERIFICATION", "publish"),
       );
       await assert.rejects(change({ action: "area", id: "invalid" }, reviewer));
+      const make = {
+        action: "offerAMC",
+        id: b.id,
+        price: "1000",
+        visits: "2",
+        terms: "Two visits. No parts.",
+        agree: "on",
+      };
+      await workshop(make, pro);
+      await assert.rejects(workshop(make, pro));
+      const plan = await db.agreement.findFirstOrThrow({
+        where: { sourceId: b.id },
+      });
+      const approval = { action: "acceptAMC", id: plan.id };
+      await assert.rejects(workshop(approval, stranger));
+      await workshop(approval, c);
+      await workshop({ action: "activateAMC", id: plan.id }, pro);
+      const collect = {
+        action: "collectAMC",
+        id: plan.id,
+        reference: "AMC" + suffix,
+      };
+      await assert.rejects(workshop(collect, pro));
+      await workshop(collect, owner);
+      await assert.rejects(workshop(collect, owner));
+      assert.equal(
+        (
+          await db.sale.findUniqueOrThrow({
+            where: { reference: collect.reference },
+          })
+        ).paise,
+        15000,
+      );
+      await maintain();
+      const visit = {
+        action: "book",
+        agreement: plan.id,
+        date: day(3),
+        time: "11:00",
+      };
+      await assert.rejects(booking(visit, stranger));
+      await booking(visit, c);
+      await assert.rejects(booking({ ...visit, date: day(4) }, c));
+      const job = await db.booking.findFirstOrThrow({
+        where: { agreementId: plan.id },
+      });
+      assert.equal(job.agreedPaise, 0);
+      await booking({ action: "next", id: job.id, revision: "0" }, pro);
+      const employee = {
+        action: "addCrew",
+        name: "Test employee",
+        phone: "9234567890",
+      };
+      await assert.rejects(workshop(employee, pro));
+      await db.sale.update({
+        where: { id: row.id },
+        data: { kind: "BUSINESS" },
+      });
+      await workshop(employee, pro);
+      const person = await db.crew.findFirstOrThrow({
+        where: { ownerId: pro.id },
+      });
+      await workshop(
+        { action: "attendance", id: person.id, present: "yes" },
+        pro,
+      );
+      await workshop({ action: "assign", id: person.id, job: job.id }, pro);
+      await assert.rejects(
+        workshop({ action: "toggleCrew", id: person.id }, pro),
+      );
+      await booking(
+        {
+          action: "cancel",
+          id: job.id,
+          reason: "Test cancellation",
+          revision: "2",
+        },
+        c,
+      );
+      await booking({ ...visit, date: day(4) }, c);
+      await workshop(
+        { action: "part", name: "Filter", sku: "F1", cost: "50", minimum: "1" },
+        pro,
+      );
+      const part = await db.part.findFirstOrThrow({
+        where: { ownerId: pro.id },
+      });
+      const movement = {
+        action: "stock",
+        quantity: "2",
+        note: "Test receipt",
+        id: part.id,
+        direction: "in",
+      };
+      await workshop(movement, pro);
+      const attempts = await Promise.allSettled(
+        [1, 2].map(() =>
+          workshop(
+            { ...movement, direction: "out", job: b.bookingNumber },
+            pro,
+          ),
+        ),
+      );
+      assert.equal(attempts.filter((x) => x.status === "fulfilled").length, 1);
+      assert.equal(
+        (await db.part.findUniqueOrThrow({ where: { id: part.id } })).available,
+        0,
+      );
       const saveFetch = global.fetch;
       const keys = [
         process.env.RAZORPAY_KEY_ID,
@@ -306,7 +417,38 @@ test(
           commerce({ action: "confirmSale", id: item.id }, owner),
         );
         value = 1900;
-        await gateway(confirm, pro);
+        const secret = randomUUID();
+        const previous = process.env.RAZORPAY_WEBHOOK_SECRET;
+        try {
+          process.env.RAZORPAY_WEBHOOK_SECRET = secret;
+          const body = JSON.stringify({
+            event: "payment_link.paid",
+            payload: { payment_link: { entity: { id } } },
+          });
+          const post = (key: string) =>
+            webhook(
+              new Request("https://example.invalid/api/razorpay", {
+                method: "POST",
+                body,
+                headers: {
+                  "x-razorpay-signature": createHmac("sha256", key)
+                    .update(body)
+                    .digest("hex"),
+                },
+              }),
+            );
+          assert.equal((await post("wrong")).status, 401);
+          assert.equal((await post(secret)).status, 204);
+          assert.equal((await post(secret)).status, 204);
+          assert.equal(
+            (await db.sale.findUniqueOrThrow({ where: { id: item.id } }))
+              .status,
+            "CONFIRMED",
+          );
+        } finally {
+          if (previous) process.env.RAZORPAY_WEBHOOK_SECRET = previous;
+          else delete process.env.RAZORPAY_WEBHOOK_SECRET;
+        }
         await assert.rejects(gateway(confirm, pro));
       } finally {
         global.fetch = saveFetch;

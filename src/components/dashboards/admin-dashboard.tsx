@@ -1,3 +1,4 @@
+import { Maintenance } from "../workshop";
 import { departments, allowed, full } from "@/lib/access";
 import { Overview, Sales } from "../commerce";
 import { useState } from "react";
@@ -175,7 +176,12 @@ export function AdminDashboard() {
           <Visits />
         </>
       )}
-      {tab === "Revenue" && <Billing />}
+      {tab === "Revenue" && (
+        <>
+          <Maintenance />
+          <Billing />
+        </>
+      )}
       {tab === "Users" && (
         <article>
           <h2>Accounts</h2>

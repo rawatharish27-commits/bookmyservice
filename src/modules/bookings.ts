@@ -101,13 +101,47 @@ export const bookingActions = [
 export async function booking(d: Input, u: Actor) {
   return db.$transaction(async (tx) => {
     if (d.action === "book") {
+      let plan = null;
+      if (d.agreement) {
+        await tx.$queryRaw`SELECT id FROM "Agreement" WHERE id=${d.agreement} FOR UPDATE`;
+        plan = await tx.agreement.findFirstOrThrow({
+          where: {
+            id: d.agreement,
+            clientId: u.id,
+            status: "ACTIVE",
+            until: { gt: d.date },
+          },
+          include: {
+            source: true,
+            bookings: { where: { status: { not: "CANCELLED" } } },
+          },
+        });
+        check(
+          plan.bookings.length < plan.visits &&
+            plan.bookings.every((b) => b.status === "COMPLETED"),
+          "No visit available or another visit pending",
+          409,
+        );
+        d = {
+          ...d,
+          id: plan.source.serviceId,
+          pin: plan.source.pin || "",
+          paise: "0",
+          auto: "",
+          save: "",
+        };
+      }
       const s = await available(tx, text(d.id), u.id, d.date, d.time, d.pin);
+      if (plan) {
+        check(s.providerId === plan.providerId);
+        s.pricePaise = 0;
+      }
       check(
         Number(d.paise) === s.pricePaise,
         "Price changed. Refresh and review.",
         409,
       );
-      const line = text(d.address, 8, 240);
+      const line = plan ? plan.source.serviceAddress : text(d.address, 8, 240);
       const b = await tx.booking.create({
         data: {
           bookingNumber: "BMS-" + randomUUID().slice(0, 12).toUpperCase(),
@@ -117,12 +151,13 @@ export async function booking(d: Input, u: Actor) {
           scheduledDate: d.date,
           scheduledTime: d.time,
           pin: d.pin,
-          serviceAddress: line + ", " + s.city + " " + d.pin,
+          agreementId: plan?.id,
+          serviceAddress: plan ? line : line + ", " + s.city + " " + d.pin,
           basePrice: s.basePrice,
           finalPrice: s.basePrice,
           agreedPaise: s.pricePaise,
           platformFee: 0,
-          bookingType: d.auto === "on" ? "AUTO" : "NORMAL",
+          bookingType: plan ? "AMC" : d.auto === "on" ? "AUTO" : "NORMAL",
           specialInstructions: d.notes?.slice(0, 400),
           timeline: { create: { status: "PENDING", performedBy: u.id } },
         },
@@ -154,6 +189,19 @@ export async function booking(d: Input, u: Actor) {
       provider = u.id === b.providerId,
       staff = admin(u.role);
     check(client || provider || staff);
+    if (b.agreementId) {
+      check(!["reassign", "quote", "received"].includes(d.action));
+      if (d.action === "reschedule")
+        check(
+          await tx.agreement.findFirst({
+            where: {
+              id: b.agreementId,
+              status: "ACTIVE",
+              until: { gt: d.date },
+            },
+          }),
+        );
+    }
     check(
       b.revision === Number(d.revision),
       "Booking changed. Refresh and try again.",
@@ -295,7 +343,8 @@ export async function booking(d: Input, u: Actor) {
         scheduledDate: d.date,
         scheduledTime: d.time,
         assignedAt: null,
-        bookingType: "NORMAL",
+        technicianId: null,
+        bookingType: b.agreementId ? "AMC" : "NORMAL",
         quotedPaise: null,
         acceptedAt: null,
         onTheWayAt: null,
@@ -363,13 +412,15 @@ export async function booking(d: Input, u: Actor) {
       if (i === 5) {
         patch.completedAt = now;
         patch.providerEarnings = b.finalPrice;
-        await accrue(tx, b, now);
+        if (!b.agreementId) await accrue(tx, b, now);
+        else patch.paymentStatus = "PAID";
         await tx.invoice.create({
           data: {
             bookingId: b.id,
             invoiceNumber: "INV-" + b.bookingNumber,
             clientId: b.clientId,
             providerId: b.providerId,
+            ...(b.agreementId ? { status: "PAID" } : {}),
             subtotal: b.finalPrice,
             gstRate: 0,
             totalAmount: b.finalPrice,

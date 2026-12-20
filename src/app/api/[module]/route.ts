@@ -1,3 +1,4 @@
+import { workshop, workshopActions } from "@/modules/workshop";
 import { gateway } from "@/modules/gateway";
 import { allowed, permit } from "@/lib/access";
 import { commerce, saleActions } from "@/modules/commerce";
@@ -122,6 +123,8 @@ export async function POST(req: NextRequest, ctx: Route) {
       return NextResponse.json(await device(d, token));
     if (["checkout", "checkPayment"].includes(d.action))
       return NextResponse.json(await gateway(d, u));
+    if (workshopActions.includes(d.action))
+      return NextResponse.json(await workshop(d, u));
     if (saleActions.includes(d.action))
       return NextResponse.json(await commerce(d, u));
     if (admin(u.role))

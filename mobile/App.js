@@ -1,3 +1,4 @@
+import Promotion from "./Promotion";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -29,6 +30,7 @@ function Action({ onPress, title }) {
   );
 }
 export default function App() {
+  const [marketing, showAd] = useState(false);
   const web = useRef(null),
     back = useRef(false);
   const [url, setURL] = useState(root),
@@ -76,6 +78,7 @@ export default function App() {
           </View>
         ) : (
           <WebView
+            applicationNameForUserAgent="BookMyServiceNative"
             key={key}
             ref={web}
             source={{ uri: url }}
@@ -87,6 +90,7 @@ export default function App() {
             allowsBackForwardNavigationGestures
             onNavigationStateChange={(state) => {
               back.current = state.canGoBack;
+              showAd(state.url === root + "business");
             }}
             onError={() => fail(true)}
             onLoadEnd={() => load(false)}
@@ -98,6 +102,7 @@ export default function App() {
             }}
           />
         )}
+        {marketing && !failed && !loading && <Promotion />}
         <View style={styles.bar}>
           <Action title="⌂ Home" onPress={() => open(root)} />
           {loading && !failed && <ActivityIndicator color="#006b60" />}

@@ -1,3 +1,4 @@
+import { Workshop, Maintenance } from "../workshop";
 import { useState } from "react";
 import { Sales } from "../commerce";
 import { hindiTerms } from "@/lib/catalog";
@@ -43,8 +44,20 @@ export function ProviderDashboard() {
         <>
           <div className="segment">
             {(hi
-              ? ["आज का काम", "सेवाएँ और QR", "कमाई", "प्लान व प्रचार"]
-              : ["Work", "Listings & QR", "Earnings", "Plans & boosts"]
+              ? [
+                  "आज का काम",
+                  "सेवाएँ और QR",
+                  "कमाई",
+                  "प्लान व प्रचार",
+                  "टीम और स्टॉक",
+                ]
+              : [
+                  "Work",
+                  "Listings & QR",
+                  "Earnings",
+                  "Plans & boosts",
+                  "Team & stock",
+                ]
             ).map((label, i) => (
               <button
                 className={i === panel ? "primary" : ""}
@@ -66,7 +79,9 @@ export function ProviderDashboard() {
                 →
               </button>
             )}
+          {panel === 4 && <Workshop />}
           {panel === 3 && <Sales />}
+          {panel === 0 && <Maintenance />}
           {(panel === 0 || panel === 2) && (
             <div className="ledger">
               <div>
