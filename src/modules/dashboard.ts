@@ -79,6 +79,7 @@ export async function dashboard(d: Input, u: Actor | null) {
     locations,
     categories,
     ...legal,
+    playLive: process.env.PLAY_LIVE === "true",
     sponsor:
       process.env.SPONSOR_NAME &&
       process.env.SPONSOR_URL?.startsWith("https://") &&

@@ -156,9 +156,11 @@ export default function Home() {
         (v) => v.toLowerCase() === part || v === url.searchParams.get("city"),
       ) || (cities.includes(saved) ? saved : cities[0]);
     const start = {
-      view: url.searchParams.has("alerts")
-        ? "Alerts"
-        : history.state?.view || "Explore",
+      view: url.searchParams.has("policies")
+        ? "Policies"
+        : url.searchParams.has("alerts")
+          ? "Alerts"
+          : history.state?.view || "Explore",
       city: c,
       partner: url.searchParams.get("partner") || "",
       slug: cat || "",
@@ -238,7 +240,7 @@ export default function Home() {
       else await refresh(params, true);
       say(
         result.message ||
-          (["login", "logout", "logoutAll"].includes(action)
+          (["login", "register", "logout", "logoutAll"].includes(action)
             ? ""
             : hi
               ? "सहेजा गया ✓"
@@ -315,7 +317,7 @@ export default function Home() {
               ))}
             </select>
           </label>
-          <DownloadApp hi={hi} go={go} />
+          <DownloadApp live={data?.playLive} hi={hi} go={go} />
           <div className={user ? "navlinks mobile-tabs" : "navlinks"}>
             {tabs.map((t) => {
               const Icon = icons[t];
@@ -443,7 +445,18 @@ export default function Home() {
                 {...{ slug, partner, pin, q }}
               />
             ) : view === "Policies" ? (
-              <Policies />
+              <>
+                <article>
+                  <h1>{hi ? "नियम और सहायता" : "Policies and support"}</h1>
+                  <p>
+                    {hi
+                      ? "खाता हटाने के लिए खाता खोलें और खाता बंद करने का अनुरोध भेजें। लॉग इन नहीं हो रहा तो यहाँ ईमेल करें। पासवर्ड न भेजें।"
+                      : "To request deletion, open Account and request closure, or email support if signed out. Never send passwords."}{" "}
+                    <a href={"mailto:" + data.contact}>{data.contact}</a>
+                  </p>
+                </article>
+                <Policies />
+              </>
             ) : !user || view === "Account" ? (
               <Account referral={referral.current} />
             ) : view === "Admin" && staff ? (
@@ -500,6 +513,9 @@ export default function Home() {
       </main>
       <footer>
         <b>BookMyService · India</b>
+        <button onClick={() => document.getElementById("installApp")?.click()}>
+          {hi ? "ऐप लें या लिंक भेजें" : "Get or share the app"}
+        </button>
         <button onClick={() => go("Policies")}>
           {hi ? "नियम और सुरक्षा" : "Policies & safety"}
         </button>

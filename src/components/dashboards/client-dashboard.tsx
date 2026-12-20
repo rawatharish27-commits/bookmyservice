@@ -133,7 +133,9 @@ export function Visits() {
                     fields={fields}
                     confirm={
                       client
-                        ? "Confirm the work is finished? This finalises the invoice."
+                        ? hi
+                          ? "काम पूरा हो गया? पुष्टि के बाद बिल तय हो जाएगा।"
+                          : "Confirm the work is finished? This finalises the invoice."
                         : undefined
                     }
                     label={
@@ -171,23 +173,40 @@ export function Visits() {
               )}
               {(early || (admin && issue && i >= 0 && i < 6)) && (
                 <details>
-                  <summary>{provider && i === 0 ? "Reject" : "Cancel"}</summary>
+                  <summary>
+                    {provider && i === 0
+                      ? hi
+                        ? "मना करें"
+                        : "Reject"
+                      : hi
+                        ? "रद्द करें"
+                        : "Cancel"}
+                  </summary>
                   <Form
                     action="cancel"
                     fields={fields}
-                    label="Confirm cancellation"
+                    label={hi ? "बुकिंग रद्द करें" : "Confirm cancellation"}
                     style="danger"
                   >
-                    <Field label="Reason" name="reason" />
+                    <Field label={hi ? "कारण" : "Reason"} name="reason" />
                   </Form>
                 </details>
               )}
               {provider && early && !b.quotedPaise && (
                 <details>
-                  <summary>Propose new quote</summary>
-                  <Form action="quote" fields={fields} label="Send quote">
-                    <Field label="Total ₹" name="price" type="number" min="1" />
-                    <Field label="Reason" name="reason" />
+                  <summary>{hi ? "नया दाम बताएँ" : "Propose new quote"}</summary>
+                  <Form
+                    action="quote"
+                    fields={fields}
+                    label={hi ? "दाम भेजें" : "Send quote"}
+                  >
+                    <Field
+                      label={hi ? "कुल ₹" : "Total ₹"}
+                      name="price"
+                      type="number"
+                      min="1"
+                    />
+                    <Field label={hi ? "कारण" : "Reason"} name="reason" />
                   </Form>
                 </details>
               )}
@@ -247,12 +266,12 @@ export function Visits() {
                     <Form
                       action="approvePrice"
                       fields={fields}
-                      label="Accept price"
+                      label={hi ? "दाम मंज़ूर करें" : "Accept price"}
                     />
                     <Form
                       action="declinePrice"
                       fields={fields}
-                      label="Decline"
+                      label={hi ? "मना करें" : "Decline"}
                     />
                   </>
                 )}
@@ -279,7 +298,7 @@ export function Visits() {
                   <Form
                     action="received"
                     fields={fields}
-                    label="Confirm payment received"
+                    label={hi ? "भुगतान मिल गया" : "Confirm payment received"}
                     confirm="Have you received the full amount?"
                   >
                     <label>
@@ -294,7 +313,11 @@ export function Visits() {
               </details>
             )}
             {client && i === 6 && !b.review && (
-              <Form action="review" fields={fields} label="Post review">
+              <Form
+                action="review"
+                fields={fields}
+                label={hi ? "रिव्यू भेजें" : "Post review"}
+              >
                 <label>
                   Rating
                   <select name="rating">
@@ -304,7 +327,7 @@ export function Visits() {
                   </select>
                 </label>
                 <Field
-                  label="Public feedback"
+                  label={hi ? "अपना अनुभव लिखें" : "Public feedback"}
                   name="comment"
                   required={false}
                 />
@@ -332,8 +355,12 @@ export function Visits() {
                 ))}
                 {v.resolution || (
                   <>
-                    <Form action="message" fields={fields} label="Reply">
-                      <Field label="Message" name="message" />
+                    <Form
+                      action="message"
+                      fields={fields}
+                      label={hi ? "जवाब दें" : "Reply"}
+                    >
+                      <Field label={hi ? "संदेश" : "Message"} name="message" />
                     </Form>
                     {admin && (
                       <Form action="resolve" fields={fields} label="Resolve">
@@ -347,10 +374,14 @@ export function Visits() {
             {!admin && !issue && (
               <details>
                 <summary>{hi ? "शिकायत दर्ज करें" : "Report an issue"}</summary>
-                <Form action="dispute" fields={fields} label="Open ticket">
+                <Form
+                  action="dispute"
+                  fields={fields}
+                  label={hi ? "शिकायत भेजें" : "Open ticket"}
+                >
                   <Field
                     name="reason"
-                    label="Describe the problem"
+                    label={hi ? "परेशानी बताएँ" : "Describe the problem"}
                     minLength={5}
                   />
                 </Form>

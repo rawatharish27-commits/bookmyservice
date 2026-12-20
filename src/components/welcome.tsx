@@ -218,9 +218,16 @@ export function Welcome() {
   );
 }
 type InstallEvent = Event & { prompt: () => Promise<void> };
-export function DownloadApp({hi,go}:{hi:boolean,go:(tab:string)=>void}) {
-  const 
-    dialog = useRef<HTMLDialogElement>(null),
+export function DownloadApp({
+  hi,
+  go,
+  live,
+}: {
+  live?: boolean;
+  hi: boolean;
+  go: (tab: string) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null),
     [prompt, set] = useState<InstallEvent>(),
     [url, link] = useState(""),
     [done, installed] = useState(false);
@@ -251,12 +258,18 @@ export function DownloadApp({hi,go}:{hi:boolean,go:(tab:string)=>void}) {
       window.removeEventListener("appinstalled", finish);
     };
   }, []);
-  const store = process.env.NEXT_PUBLIC_PLAY_URL;
+  const store = live
+    ? "https://play.google.com/store/apps/details?id=in.bookmyservice.market"
+    : undefined;
   return (
     <>
-      <button className="install" onClick={() => dialog.current?.showModal()}>
+      <button
+        className="install"
+        id="installApp"
+        onClick={() => dialog.current?.showModal()}
+      >
         <Download size={16} />
-        {t("ऐप लें", "Get app")}
+        {done ? t("लिंक भेजें", "Share app") : t("ऐप लें", "Get app")}
       </button>
       <dialog ref={dialog} aria-labelledby="download">
         <div className="row">

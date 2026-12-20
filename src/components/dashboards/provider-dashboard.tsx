@@ -1,8 +1,8 @@
 import { Earnings, labels } from "../welcome";
-import { useState } from "react";
+
 import { QRCodeSVG } from "qrcode.react";
 import { City, Field, Form, Listing, Summary, useMarket } from "../shared";
-import { day, times, terms, rupees, fee } from "@/lib/catalog";
+import { day, times, terms, rupees } from "@/lib/catalog";
 import { Visits } from "./client-dashboard";
 export function ProviderDashboard() {
   const { user, data, hi } = useMarket();
@@ -153,8 +153,10 @@ export function ProviderDashboard() {
             <article>
               <h2>{hi ? "अपना काम बढ़ाएँ" : "Grow your business"}</h2>
               <p>
-                Display this code or share your public listings. You have{" "}
-                {data.invites} referrals.
+                {hi
+                  ? "यह कोड दिखाएँ या अपना लिंक भेजें। आपके लिंक से जुड़े लोग"
+                  : "Show this code or share your listings. Referrals"}{" "}
+                · {data.invites}
               </p>
               <QRCodeSVG
                 title="Scan to open the provider profile"
@@ -165,7 +167,7 @@ export function ProviderDashboard() {
               />
               <p>
                 <a href={"https://wa.me/?text=" + encodeURIComponent(link)}>
-                  Share on WhatsApp ↗
+                  {hi ? "WhatsApp पर भेजें" : "Share on WhatsApp"} ↗
                 </a>
               </p>
               <input
@@ -269,7 +271,7 @@ function ListingForm({ item }: { item?: Listing }) {
 }
 export function Billing() {
   const { data, view, hi } = useMarket();
-  const [n, set] = useState(8);
+
   const ops = view === "Admin";
   const period = data.period;
   const current = data.charges.filter((c) => c.month === period);
@@ -289,28 +291,13 @@ export function Billing() {
           ? "हर महीने हर अलग ग्राहक का पहला पूरा काम ₹10। महीने में अधिकतम ₹149। रद्द या उसी ग्राहक की दोबारा बुकिंग पर अतिरिक्त शुल्क नहीं।"
           : terms}
       </p>
-      <details>
-        <summary>
-          Estimate · {n} customers → {rupees(fee(n))}
-        </summary>
-        <label>
-          Monthly customers
-          <input
-            type="range"
-            min="0"
-            max="50"
-            value={n}
-            onChange={(e) => set(+e.target.value)}
-          />
-        </label>
-      </details>
       <h3>{period} · IST</h3>
       <div className="metrics">
         {[
-          ["Billed", billed],
-          ["Verified", settled],
-          ["In review", issued],
-          ["Outstanding", billed - settled],
+          [hi ? "कुल शुल्क" : "Billed", billed],
+          [hi ? "जमा" : "Verified", settled],
+          [hi ? "जाँच जारी" : "In review", issued],
+          [hi ? "बाकी" : "Outstanding", billed - settled],
         ].map(([label, amount]) => (
           <div className="stat" key={label}>
             {label}
@@ -320,7 +307,7 @@ export function Billing() {
       </div>
       {!ops && data.ledger.length > 0 && (
         <details>
-          <summary>Recent charge history</summary>
+          <summary>{hi ? "पुराने शुल्क देखें" : "Recent charge history"}</summary>
           {data.ledger.map((r) => (
             <p key={r.booking.bookingNumber}>
               {r.month} · {r.booking.bookingNumber} · {rupees(r.paise)}
@@ -351,7 +338,7 @@ export function Billing() {
               due > 0 &&
               !payments.some((p) => p.status === "SUBMITTED") && (
                 <details>
-                  <summary>Pay platform fee</summary>
+                  <summary>{hi ? "ऐप शुल्क भरें" : "Pay platform fee"}</summary>
                   {data.upi ? (
                     <a
                       href={

@@ -200,15 +200,18 @@ export function Account({ referral }: { referral: string }) {
           <p>Contact · {data.contact}</p>
           <Form
             action="close"
-            label="Request account closure"
+            label={hi ? "खाता बंद करने का अनुरोध भेजें" : "Request account closure"}
             style="danger"
             confirm="Send a closure request?"
           />
         </article>
         <article>
-          <h2>Security</h2>
+          <h2>{hi ? "सुरक्षा" : "Security"}</h2>
           {!u.email && (
-            <Form action="addEmail" label="Add recovery email">
+            <Form
+              action="addEmail"
+              label={hi ? "ईमेल जोड़ें" : "Add recovery email"}
+            >
               <Field type="email" name="email" label="Email" />
             </Form>
           )}
@@ -220,13 +223,17 @@ export function Account({ referral }: { referral: string }) {
               </Form>
             </>
           )}
-          <Form action="password" label="Change password">
-            <Field type="password" name="old" label="Current password" />
+          <Form action="password" label={hi ? "पासवर्ड बदलें" : "Change password"}>
+            <Field
+              type="password"
+              name="old"
+              label={hi ? "अभी का पासवर्ड" : "Current password"}
+            />
             {password}
           </Form>
           <Form
             action="logoutAll"
-            label="Sign out everywhere"
+            label={hi ? "सभी डिवाइस से लॉग आउट करें" : "Sign out everywhere"}
             style="outline"
           />
         </article>

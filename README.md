@@ -2,6 +2,27 @@
 
 This branch develops the original Next.js and Prisma project at 3e1b8fe. It keeps the service catalogue, marketplace data models, password compatibility and visual identity, and consolidates the demo pages and competing servers into one application. The guest booking app is separate and is not used here.
 
+## Website and mobile release
+
+The homepage is the public website and the installed app. It uses the same HTTPS origin, PostgreSQL and account session model. Hindi is the first language. The language button remembers English on the same browser. Some detailed policies, system messages and staff controls are English. The three-step demo creates no bookings. Provider estimates use the real monthly fee function and exclude materials, travel and taxes.
+
+1. Complete Cloud deployment below using your own stable HTTPS domain. Set SUPPORT_EMAIL before inviting users. Test the owner account and both public roles on staging. The local launcher runs on a PC only. Phones connect over the internet to the hosted app.
+2. Share `https://YOUR-HOST/?install=1`. **ऐप लें** generates the link and QR from the current HTTPS domain. On Android use Chrome install when offered. On iPhone use Safari → Share → Add to Home Screen → Add. Installation always needs user confirmation. This is an online PWA on iPhone. The notification worker does not cache private pages. Verify on physical devices, including low connectivity, notification permission and returning after a restart.
+3. Approved providers have their own QR and WhatsApp link under मेरा काम. Use the same production host in all campaigns. Combine local referral cards with real provider listings before advertising in a city. No simulated reviews or income promises.
+
+### Google Play release checklist
+
+The android folder is a Trusted Web Activity. It opens this same site. The application ID is `in.bookmyservice.market`. Confirm ownership and availability before the first upload. Changing it requires updating build.gradle, the assetlinks handler and Play link together.
+
+1. Set the GitHub Actions repository variable BMS_HOST to your public domain, e.g. `app.example.com`, without scheme or path. Run Marketplace CI via a push on your release branch. Without the variable the job tests compilation against example.invalid and skips artifact upload. For local builds use JDK 17, Android SDK 36 and Gradle 8.11.1. Run `gradle -p android bundleRelease -Psite=app.example.com -PreleaseNumber=1` from the root. Increase the version code for every upload.
+2. Download the unsigned-play-bundle artifact or use android/build/outputs/bundle/release/*.aab. Create or use your private upload key outside the repository. Sign via Android Studio's Generate Signed Bundle wizard with the same site and releaseNumber Gradle properties, or run `jarsigner -keystore /private/upload.jks -signedjar signed.aab PATH_TO_UNSIGNED_AAB upload` with the correct alias. Check `jarsigner -verify signed.aab`. Never commit keys or passwords.
+3. Create a Play Console app and enrol in Play App Signing. Upload to internal testing. Copy the **app signing certificate** SHA-256 fingerprint into PLAY_SHA256 on the server and redeploy. Check `https://YOUR-HOST/.well-known/assetlinks.json` returns HTTP 200 JSON with that fingerprint, no redirects. Verify Android App Links and full-screen launch on a Play-installed test device. Until verified a browser toolbar can appear.
+4. Publish a reviewed privacy notice and deletion instructions including retention periods and legal contact. The site exposes policies and a support route at `/?policies=1`. Test deletion requests and operational handling. Complete identity checks, Data safety, app access, screenshots, ads declaration, content rating and required testing. Confirm Google Play billing eligibility of provider charges before releasing any payment flow. Submit for review. After publication set PLAY_LIVE=true and restart to show the Google Play link. A developer account and hosting may cost money. No credentials or production approvals are included.
+
+### Direct sponsorship revenue
+
+Sell a fixed monthly placement to a local business with a written agreement. For example, a ₹500 monthly placement earns ₹500 only after the sponsor pays. Set SPONSOR_NAME, SPONSOR_URL (approved HTTPS destination), and optionally SPONSOR_CITY (one exact city name, blank for all). Restart and verify the labelled placement below the home FAQ in both the website and installed app. Clear the variables when the agreement ends. No sponsor means no banner. Review destinations and keep records of invoices and payments manually. No per-click revenue, third-party ad SDK, ad tracking, or automated sponsor collection is enabled.
+
 ## Revenue rules
 
 Customers pay no platform booking fee. A provider owes ₹10 for each distinct customer account whose first completed visit with that provider falls in the calendar month (India time). The monthly ceiling is ₹149 per provider across listings and cities. Count resets at midnight IST on the first. No subscription commitment or auto-debit. Zero completed work means zero fee. A repeat customer counts again in a different month. The fifteenth distinct customer adds ₹9 and later customers add zero. Charges are entered only on customer confirmation. A cancelled or rejected request adds nothing. Each provider/customer/month pair is unique and the database serialises fee calculation.
