@@ -1,3 +1,5 @@
+import { allowed, permit } from "@/lib/access";
+import { commerce, saleActions } from "@/modules/commerce";
 import { device } from "@/modules/push";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -50,7 +52,7 @@ export async function GET(req: NextRequest, ctx: Route) {
     }
     check(name === "proof", "Unavailable", 404);
     const u = await session(req.cookies.get("bms")?.value || "");
-    check(u && admin(u.role));
+    check(u && allowed(u.role, "Approvals"));
     const file = await db.providerKyc.findUniqueOrThrow({
       where: { providerId: req.nextUrl.searchParams.get("id") || "-" },
     });
@@ -103,6 +105,7 @@ export async function POST(req: NextRequest, ctx: Route) {
       return res;
     }
     check(u, "Please sign in again", 401);
+    check(permit(u.role, d.action));
     await throttle("actions:" + u.id, 300);
     if (d.action !== "consent" && !admin(u.role)) {
       const legal = await policies();
@@ -116,6 +119,20 @@ export async function POST(req: NextRequest, ctx: Route) {
     }
     if (d.action === "enablePush" || d.action === "disablePush")
       return NextResponse.json(await device(d, token));
+    if (saleActions.includes(d.action))
+      return NextResponse.json(await commerce(d, u));
+    if (admin(u.role))
+      check(
+        ![
+          "book",
+          "apply",
+          "listing",
+          "favorite",
+          "wait",
+          "settle",
+          "online",
+        ].includes(d.action),
+      );
     if (bookingActions.includes(d.action))
       return NextResponse.json(await booking(d, u));
     if (["settle", "approveTransfer", "rejectTransfer"].includes(d.action))

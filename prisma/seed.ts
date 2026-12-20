@@ -1,9 +1,16 @@
+import { departments } from "../src/lib/access";
 import { PrismaClient } from "@prisma/client";
 import { catalog, cities, state, policies } from "../src/lib/catalog";
 import { hashPassword } from "../src/lib/password";
 const db = new PrismaClient();
 async function main() {
-  for (const name of ["CLIENT", "PROVIDER", "ADMIN", "SUPER_ADMIN"])
+  for (const name of [
+    "CLIENT",
+    "PROVIDER",
+    "ADMIN",
+    "SUPER_ADMIN",
+    ...Object.keys(departments),
+  ])
     await db.role.upsert({ where: { name }, create: { name }, update: {} });
   for (const city of cities)
     await db.serviceArea.upsert({

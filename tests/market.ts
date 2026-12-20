@@ -1,3 +1,4 @@
+import { commerce } from "../src/modules/commerce";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
@@ -181,13 +182,13 @@ test(
     assert.equal(charges.length, 17);
     assert.equal(
       charges.reduce((sum, r) => sum + r.paise, 0),
-      14900,
+      12000,
     );
-    assert.equal(charges.filter((r) => r.paise === 900).length, 1);
+    assert.equal(charges.filter((r) => r.paise === 900).length, 0);
     await simulate(c.id, new Date("2022-05-02"));
     const reference = "UTR" + suffix;
     await settlement(
-      { action: "settle", reference, month: month(), paise: "14900" },
+      { action: "settle", reference, month: month(), paise: "12000" },
       pro,
     );
     const transfer = await db.settlement.findUniqueOrThrow({
@@ -201,6 +202,64 @@ test(
       settlement({ action: "approveTransfer", id: transfer.id }, owner),
     );
     assert(!("bookings" in (await dashboard({}, null))));
+    assert.equal(charges.filter((x) => x.paise === 0).length, 5);
+    const prev = process.env.PLATFORM_UPI;
+    try {
+      process.env.PLATFORM_UPI = "qa@example";
+      const order = {
+        action: "buy",
+        kind: "GROWTH",
+        reference: "BUY" + suffix,
+      };
+      await assert.rejects(commerce(order, c));
+      await assert.rejects(commerce({ ...order, reference }, pro));
+      await commerce(order, pro);
+      await assert.rejects(
+        commerce({ ...order, reference: "NEW" + suffix }, pro),
+      );
+      const row = await db.sale.findUniqueOrThrow({
+        where: { reference: order.reference },
+      });
+      const grant = { action: "confirmSale", id: row.id };
+      assert.equal(row.paise, 14900);
+      await assert.rejects(commerce(grant, pro));
+      await commerce(grant, owner);
+      await assert.rejects(commerce(grant, owner));
+      await simulate(stranger.id, new Date());
+      assert.equal(
+        (
+          await db.providerCharge.findFirstOrThrow({
+            where: { ...where, clientId: stranger.id },
+          })
+        ).paise,
+        0,
+      );
+      const ad = {
+        action: "record",
+        kind: "AD",
+        amount: "499",
+        reference: "ADVERT" + suffix,
+        label: "Local shop",
+        city: "Hodal",
+        start: day(),
+        end: day(3),
+        url: "https://example.org",
+      };
+      await assert.rejects(commerce(ad, pro));
+      await commerce(ad, owner);
+      const report = await dashboard({ view: "Admin" }, owner);
+      assert(
+        "report" in report &&
+          report.report &&
+          report.report.monthly >= 14900 + 49900 + 12000,
+      );
+      const denied = await dashboard({ view: "Admin" }, stranger);
+      assert("report" in denied && !denied.report && !denied.consoleData);
+    } finally {
+      if (prev === undefined) delete process.env.PLATFORM_UPI;
+      else process.env.PLATFORM_UPI = prev;
+    }
+
     await change({ action: "block", id: c.id }, owner);
     await assert.rejects(
       auth({ action: "login", login: c.phone, password: "test1234" }, null, ""),
@@ -241,31 +300,29 @@ test(
     });
     const date = day(3);
     const [one, two] = await Promise.all(
-      users
-        .slice(1)
-        .map((u) =>
-          db.service.create({
-            data: {
-              providerId: u.id,
-              categoryId: category.id,
-              city: "Hodal",
-              pins: ["121106"],
-              isApproved: true,
-              isActive: true,
-              basePrice: 250,
-              pricePaise: 25000,
-              title: "Test",
-              description: "Test",
-              availability: {
-                create: {
-                  dayOfWeek: new Date(date).getUTCDay(),
-                  startTime: "09:00",
-                  endTime: "19:00",
-                },
+      users.slice(1).map((u) =>
+        db.service.create({
+          data: {
+            providerId: u.id,
+            categoryId: category.id,
+            city: "Hodal",
+            pins: ["121106"],
+            isApproved: true,
+            isActive: true,
+            basePrice: 250,
+            pricePaise: 25000,
+            title: "Test",
+            description: "Test",
+            availability: {
+              create: {
+                dayOfWeek: new Date(date).getUTCDay(),
+                startTime: "09:00",
+                endTime: "19:00",
               },
             },
-          }),
-        ),
+          },
+        }),
+      ),
     );
     const b = await db.booking.create({
       data: {

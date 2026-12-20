@@ -16,6 +16,8 @@ model Role {
 }
 
 model User {
+  starter           Boolean          @default(false)
+  sales             Sale[]
   sessions          Session[]
   consents          Consent[]
   charges           ProviderCharge[] @relation("Billed")
@@ -780,15 +782,16 @@ model ProviderCharge {
 }
 
 model Settlement {
-  id         String   @id @default(cuid())
+  verifiedAt DateTime?
+  id         String    @id @default(cuid())
   providerId String
-  provider   User     @relation(fields: [providerId], references: [id])
+  provider   User      @relation(fields: [providerId], references: [id])
   month      String
   paise      Int
-  reference  String   @unique
-  status     String   @default("SUBMITTED")
+  reference  String    @unique
+  status     String    @default("SUBMITTED")
   verifiedBy String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([providerId, month])
 }
@@ -816,4 +819,27 @@ model PushDevice {
   p256dh   String
   cursor   DateTime @default(now())
   failures Int      @default(0)
+}
+
+model Sale {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id])
+  kind        String
+  label       String
+  reference   String    @unique
+  paise       Int
+  status      String    @default("SUBMITTED")
+  city        String?
+  url         String?
+  starts      DateTime?
+  ends        DateTime?
+  verifiedAt  DateTime?
+  verifiedBy  String?
+  createdAt   DateTime  @default(now())
+  impressions Int       @default(0)
+  clicks      Int       @default(0)
+
+  @@index([ownerId, status, ends])
+  @@index([kind, status, ends])
 }

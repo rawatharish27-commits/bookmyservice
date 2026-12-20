@@ -1,3 +1,6 @@
+import { permit, departments } from "../lib/access";
+import { activePlan, lock } from "./billing";
+import { plans } from "../lib/catalog";
 import { db } from "../lib/db";
 import { cities, state, day, times } from "../lib/catalog";
 import {
@@ -14,6 +17,7 @@ import {
 import { ratings } from "./bookings";
 
 export async function change(d: Input, u: Actor) {
+  check(permit(u.role, d.action));
   const id = text(d.id || u.id);
   return db.$transaction(async (tx) => {
     const where = { id: u.id };
@@ -223,6 +227,20 @@ export async function change(d: Input, u: Actor) {
             "Edit your existing listing instead",
             409,
           );
+          await lock(tx, u.id);
+          const plan = await activePlan(tx, u.id);
+          const limit = plan
+            ? plans[plan.kind as keyof typeof plans].limit
+            : u.starter
+              ? 3
+              : Infinity;
+          check(
+            (await tx.service.count({
+              where: { providerId: u.id, deletedAt: null },
+            })) < limit,
+            "Listing limit reached. Edit an existing service or upgrade.",
+            409,
+          );
           await tx.service.create({
             data: {
               providerId: u.id,
@@ -321,14 +339,21 @@ export async function change(d: Input, u: Actor) {
             );
             if (["promote", "demote"].includes(d.action)) {
               check(
-                superuser && ["CLIENT", "ADMIN"].includes(target.role.name),
+                superuser &&
+                  (d.action === "promote"
+                    ? target.role.name === "CLIENT" &&
+                      (d.role === "ADMIN" ||
+                        Object.hasOwn(departments, d.role)) &&
+                      (d.role !== "CITY_MANAGER" ||
+                        cities.includes(target.city || ""))
+                    : admin(target.role.name)),
               );
               await tx.user.update({
                 where: { id },
                 data: {
                   role: {
                     connect: {
-                      name: d.action === "promote" ? "ADMIN" : "CLIENT",
+                      name: d.action === "promote" ? d.role : "CLIENT",
                     },
                   },
                 },
@@ -355,6 +380,7 @@ export async function change(d: Input, u: Actor) {
               const a = await tx.serviceArea.findUniqueOrThrow({
                 where: { id },
               });
+              check(u.role !== "CITY_MANAGER" || a.city === u.city);
               await tx.serviceArea.update({
                 where: { id },
                 data: { isActive: !a.isActive },
@@ -405,6 +431,10 @@ export async function change(d: Input, u: Actor) {
             break;
           }
           case "announce": {
+            check(
+              u.role !== "CITY_MANAGER" ||
+                (cities.includes(d.city) && d.city === u.city),
+            );
             const audience = await tx.user.findMany({
               where: {
                 status: "ACTIVE",

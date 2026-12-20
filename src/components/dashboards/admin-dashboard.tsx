@@ -1,3 +1,5 @@
+import { departments, allowed, full } from "@/lib/access";
+import { Overview, Sales } from "../commerce";
 import { useState } from "react";
 import { Form, Field, Summary, useMarket } from "../shared";
 import { cities, rupees } from "@/lib/catalog";
@@ -27,9 +29,9 @@ function Task({
   );
 }
 export function AdminDashboard() {
-  const { user, data, go } = useMarket(),
+  const { user, data, go, hi } = useMarket(),
     a = data.consoleData;
-  const [tab, set] = useState("Approvals");
+  const [tab, set] = useState(departments[user.role]?.tabs[0] || "Overview");
   if (!a) return <p>Loading…</p>;
   const owner = user.role === "SUPER_ADMIN";
   function csv() {
@@ -55,11 +57,18 @@ export function AdminDashboard() {
   }
   return (
     <>
-      <h1>Operations</h1>
-      <p>{a.counts.reduce((n, c) => n + c._count, 0)} registered accounts</p>
-      <Summary />
-      <div className="actions">
+      <h1>{hi ? "कारोबार का हिसाब" : "Business overview"}</h1>
+      {a.counts.length > 0 && (
+        <p>
+          {a.counts.reduce((n, c) => n + c._count, 0)}{" "}
+          {hi ? "पंजीकृत खाते" : "registered accounts"}
+        </p>
+      )}
+      {tab === "Bookings" && <Summary />}
+      <div className="segment">
         {[
+          "Overview",
+          "Commerce",
           "Approvals",
           "Users",
           "Bookings",
@@ -68,19 +77,38 @@ export function AdminDashboard() {
           "Coverage",
           "Policies",
           "Audit",
-        ].map((t) => (
-          <button
-            className={tab === t ? "primary" : "outline"}
-            key={t}
-            onClick={() => {
-              set(t);
-              go("Admin");
-            }}
-          >
-            {t}
-          </button>
-        ))}
+        ]
+          .filter((t) => allowed(user.role, t))
+          .map((t) => (
+            <button
+              className={tab === t ? "primary" : "outline"}
+              key={t}
+              onClick={() => {
+                set(t);
+                go("Admin");
+              }}
+            >
+              {hi
+                ? (
+                    {
+                      Overview: "एक नज़र",
+                      Commerce: "बिक्री व विज्ञापन",
+                      Approvals: "जाँच",
+                      Users: "खाते",
+                      Bookings: "सभी बुकिंग",
+                      Revenue: "सेवा शुल्क",
+                      Support: "मदद",
+                      Coverage: "शहर",
+                      Policies: "नियम",
+                      Audit: "गतिविधि",
+                    } as Record<string, string>
+                  )[t]
+                : t}
+            </button>
+          ))}
       </div>
+      {tab === "Overview" && <Overview />}
+      {tab === "Commerce" && <Sales admin />}
       {tab === "Approvals" && (
         <div className="split">
           <article>
@@ -166,15 +194,35 @@ export function AdminDashboard() {
                     action={p.status === "ACTIVE" ? "block" : "restore"}
                     label={p.status === "ACTIVE" ? "Block" : "Restore"}
                   />
-                  {owner && ["CLIENT", "ADMIN"].includes(p.role.name) && (
-                    <Task
-                      id={p.id}
-                      action={p.role.name === "ADMIN" ? "demote" : "promote"}
-                      label={
-                        p.role.name === "ADMIN" ? "Remove admin" : "Make admin"
-                      }
-                    />
+                  {owner && p.role.name === "CLIENT" && (
+                    <Form
+                      action="promote"
+                      fields={{ id: p.id }}
+                      label="Grant role"
+                      confirm="Grant access and revoke current sessions?"
+                    >
+                      <label>
+                        Staff role
+                        <select name="role" required defaultValue="">
+                          <option disabled value="">
+                            Select…
+                          </option>
+                          {[...Object.keys(departments), "ADMIN"].map((k) => (
+                            <option key={k}>{k}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </Form>
                   )}
+                  {owner &&
+                    p.role.name !== "CLIENT" &&
+                    p.role.name !== "PROVIDER" && (
+                      <Task
+                        action="demote"
+                        id={p.id}
+                        label="Remove staff access"
+                      />
+                    )}
                 </>
               )}
             </div>
@@ -213,23 +261,29 @@ export function AdminDashboard() {
       {tab === "Coverage" && (
         <article>
           <h2>Toggle coverage</h2>
-          {data.locations.map((l) => (
-            <Task
-              key={l.id}
-              id={l.id}
-              action="area"
-              label={l.city + (l.isActive ? " · Open" : " · Paused")}
-            />
-          ))}
-          <h2>Toggle categories</h2>
-          {data.categories.map((c) => (
-            <Task
-              key={c.id}
-              id={c.id}
-              action="category"
-              label={c.name + (c.isActive ? " · Open" : " · Paused")}
-            />
-          ))}
+          {data.locations
+            .filter((l) => full(user.role) || l.city === user.city)
+            .map((l) => (
+              <Task
+                key={l.id}
+                id={l.id}
+                action="area"
+                label={l.city + (l.isActive ? " · Open" : " · Paused")}
+              />
+            ))}
+          {full(user.role) && (
+            <>
+              <h2>Toggle categories</h2>
+              {data.categories.map((c) => (
+                <Task
+                  key={c.id}
+                  id={c.id}
+                  action="category"
+                  label={c.name + (c.isActive ? " · Open" : " · Paused")}
+                />
+              ))}
+            </>
+          )}
           <h2>Waitlist</h2>
           {a.demand.map((r) => (
             <p key={r.city + r.categoryId}>
@@ -246,9 +300,11 @@ export function AdminDashboard() {
             <label>
               Audience
               <select name="city">
-                {["All cities", ...cities].map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
+                {["All cities", ...cities]
+                  .filter((c) => full(user.role) || c === user.city)
+                  .map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
               </select>
             </label>
             <Field name="message" label="Announcement" />

@@ -93,3 +93,19 @@ jobs:
           name: unsigned-play-bundle
           path: android/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_PUBLIC_BMS_HOST: ${{ vars.BMS_HOST || 'example.invalid' }}
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit
+      - run: npx expo export --platform ios --max-workers 2
+      - run: npx expo export --platform android --max-workers 2

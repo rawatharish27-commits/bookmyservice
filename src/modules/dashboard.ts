@@ -1,3 +1,6 @@
+import { allowed } from "../lib/access";
+import { businessStats } from "./commerce";
+import { boost } from "../lib/catalog";
 import { pushKey } from "./push";
 import { db } from "../lib/db";
 import { Actor, Input, admin, policies } from "./core";
@@ -30,47 +33,97 @@ export async function dashboard(d: Input, u: Actor | null) {
     size = 24;
   const staff = !!u && admin(u.role),
     ops = staff && d.view === "Admin",
-    pro = d.view === "Provider";
+    pro = !staff && d.view === "Provider";
   const q = (d.q || "").trim().slice(0, 80);
-  const services = enabled
-    ? await db.service.findMany({
-        where: {
-          ...live,
-          city: area,
-          ...(d.slug ? { category: { slug: d.slug, isActive: true } } : {}),
-          ...(d.partner ? { providerId: d.partner } : {}),
-          ...(d.pin
-            ? {
-                AND: [
-                  {
-                    OR: [{ pins: { isEmpty: true } }, { pins: { has: d.pin } }],
-                  },
-                ],
-              }
-            : {}),
-          ...(q
-            ? {
-                OR: [
-                  { title: { contains: q, mode: "insensitive" } },
-                  { provider: { name: { contains: q, mode: "insensitive" } } },
-                  { category: { name: { contains: q, mode: "insensitive" } } },
-                ],
-              }
-            : {}),
-        },
-        include: listing,
-        omit: {
-          address: true,
-          latitude: true,
-          longitude: true,
-          rejectionReason: true,
-          approvedBy: true,
-        },
-        orderBy: [{ averageRating: "desc" }, { id: "asc" }],
-        take: size + 1,
-        skip: d.view === "Explore" ? page * size : 0,
+  const now = new Date();
+  const visible = {
+    status: "CONFIRMED",
+    starts: { lte: now },
+    ends: { gt: now },
+  };
+  const home =
+    (!d.view || d.view === "Explore") &&
+    !d.slug &&
+    !q &&
+    !d.pin &&
+    !d.partner &&
+    !staff;
+  const ad = home
+    ? await db.sale.findFirst({
+        where: { ...visible, kind: "AD", city: area },
+        select: { id: true, label: true, url: true },
+        orderBy: { impressions: "asc" },
       })
-    : [];
+    : null;
+  const featured =
+    home && enabled
+      ? await db.service.findMany({
+          where: {
+            ...live,
+            city: area,
+            provider: {
+              ...live.provider,
+              sales: { some: { ...visible, kind: { in: boost } } },
+            },
+          },
+          select: {
+            id: true,
+            title: true,
+            providerId: true,
+            pricePaise: true,
+            provider: { select: person },
+          },
+          take: 6,
+          orderBy: { updatedAt: "desc" },
+        })
+      : [];
+  const services =
+    enabled && (!d.view || d.view === "Explore") && !staff
+      ? await db.service.findMany({
+          where: {
+            ...live,
+            city: area,
+            ...(d.slug ? { category: { slug: d.slug, isActive: true } } : {}),
+            ...(d.partner ? { providerId: d.partner } : {}),
+            ...(d.pin
+              ? {
+                  AND: [
+                    {
+                      OR: [
+                        { pins: { isEmpty: true } },
+                        { pins: { has: d.pin } },
+                      ],
+                    },
+                  ],
+                }
+              : {}),
+            ...(q
+              ? {
+                  OR: [
+                    { title: { contains: q, mode: "insensitive" } },
+                    {
+                      provider: { name: { contains: q, mode: "insensitive" } },
+                    },
+                    {
+                      category: { name: { contains: q, mode: "insensitive" } },
+                    },
+                  ],
+                }
+              : {}),
+          },
+          include: listing,
+          omit: {
+            address: true,
+            latitude: true,
+            longitude: true,
+            rejectionReason: true,
+            approvedBy: true,
+          },
+          orderBy: [{ averageRating: "desc" }, { id: "asc" }],
+          take: size + 1,
+          skip: d.view === "Explore" ? page * size : 0,
+        })
+      : [];
   const base = {
     worker: process.env.DISPATCH_WORKER === "true",
     user: u,
@@ -80,16 +133,20 @@ export async function dashboard(d: Input, u: Actor | null) {
     categories,
     ...legal,
     playLive: process.env.PLAY_LIVE === "true",
+    featured,
     sponsor:
-      process.env.SPONSOR_NAME &&
-      process.env.SPONSOR_URL?.startsWith("https://") &&
-      URL.canParse(process.env.SPONSOR_URL) &&
-      (!process.env.SPONSOR_CITY || process.env.SPONSOR_CITY === area)
-        ? {
-            name: process.env.SPONSOR_NAME.slice(0, 100),
-            url: process.env.SPONSOR_URL,
-          }
-        : null,
+      ad && ad.url
+        ? { id: ad.id, name: ad.label, url: ad.url }
+        : process.env.SPONSOR_NAME &&
+            process.env.SPONSOR_URL?.startsWith("https://") &&
+            URL.canParse(process.env.SPONSOR_URL) &&
+            (!process.env.SPONSOR_CITY || process.env.SPONSOR_CITY === area)
+          ? {
+              id: "",
+              name: process.env.SPONSOR_NAME.slice(0, 100),
+              url: process.env.SPONSOR_URL,
+            }
+          : null,
     contact: process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL,
     upi: process.env.PLATFORM_UPI || "",
     smtp: !!process.env.SMTP_URL,
@@ -178,7 +235,24 @@ export async function dashboard(d: Input, u: Actor | null) {
       _sum: { agreedPaise: true },
     }),
   ]);
-  const consoleData = ops ? await administrative(page, q) : null;
+  const records = ops ? await administrative(page, q) : null;
+  const can = (tab: string) => ops && allowed(u.role, tab);
+  const consoleData = records
+    ? {
+        users: can("Users") ? records.users : [],
+        counts: can("Overview") ? records.counts : [],
+        logs: can("Audit") ? records.logs : [],
+        applications: can("Approvals") ? records.applications : [],
+        listings: can("Approvals") ? records.listings : [],
+        issues: can("Support") ? records.issues : [],
+        reviews: can("Support") ? records.reviews : [],
+        demand: can("Coverage")
+          ? records.demand.filter(
+              (d) => u.role !== "CITY_MANAGER" || d.city === u.city,
+            )
+          : [],
+      }
+    : null;
   const owners = ops
     ? await db.user.findMany({
         where: { id: { in: [...new Set(charges.map((c) => c.providerId))] } },
@@ -204,8 +278,33 @@ export async function dashboard(d: Input, u: Actor | null) {
 
   return {
     ...base,
+    report: can("Overview") ? await businessStats() : null,
+    portfolio:
+      can("Commerce") || pro
+        ? await db.sale.findMany({
+            where: ops
+              ? u.role === "MARKETING"
+                ? { kind: "AD" }
+                : {}
+              : { ownerId: u.id },
+            orderBy: [{ status: "desc" }, { createdAt: "desc" }],
+            take: 100,
+          })
+        : [],
+    work: pro
+      ? await db.booking.groupBy({
+          by: ["paymentStatus"],
+          where: {
+            providerId: u.id,
+            status: "COMPLETED",
+            completedAt: { gte: new Date(month() + "-01T00:00:00+05:30") },
+          },
+          _sum: { agreedPaise: true },
+          _count: true,
+        })
+      : [],
     consent: !!consent,
-    bookings: bookings.map(
+    bookings: (staff && !can("Bookings") ? [] : bookings).map(
       ({ otpCode, otpVerified, serviceLatitude, serviceLongitude, ...b }) => ({
         ...b,
         ...(!ops &&
@@ -228,14 +327,14 @@ export async function dashboard(d: Input, u: Actor | null) {
     saved,
     owned,
     invites,
-    charges: charges.map((c) => ({
+    charges: (staff && !can("Revenue") ? [] : charges).map((c) => ({
       ...c,
       provider: directory.get(c.providerId),
     })),
     ledger,
-    transfers,
-    totals,
-    earnings: earnings._sum.agreedPaise || 0,
+    transfers: staff && !can("Revenue") ? [] : transfers,
+    totals: staff && !can("Bookings") ? [] : totals,
+    earnings: staff && !can("Bookings") ? 0 : earnings._sum.agreedPaise || 0,
     consoleData,
     period: month(),
   };

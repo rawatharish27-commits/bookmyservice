@@ -1,8 +1,8 @@
 :root {
-  --ink: #0a2042;
-  --blue: #224fbb;
-  --soft: #e8f0ff;
-  --gold: #ffce55;
+  --ink: #101828;
+  --blue: #006b60;
+  --soft: #e4f6f1;
+  --gold: #ff8d52;
   --line: #dbe3ef;
   color-scheme: light;
 }
@@ -11,7 +11,7 @@
 }
 body {
   margin: 0;
-  background: #f6f8fc;
+  background: #f7f9fb;
   color: var(--ink);
   font:
     16px/1.52 system-ui,
@@ -198,7 +198,7 @@ p {
   margin: 10px 0 16px;
 }
 aside {
-  background: #0a2042;
+  background: #101828;
   color: white;
   padding: clamp(28px, 5vw, 65px);
   border-radius: 28px;
@@ -319,7 +319,7 @@ article > :first-child {
 }
 .auth aside {
   background:
-    linear-gradient(180deg, #0a2042 30%, #0a204244),
+    linear-gradient(180deg, #101828 30%, #10182844),
     url(/images/electrician.webp) center/cover;
   padding: 42px;
 }
@@ -422,7 +422,7 @@ mark {
   padding: 8px 16px;
   margin-bottom: 14px;
   flex-wrap: wrap;
-  box-shadow: 0 8px 36px #0a204216;
+  box-shadow: 0 8px 36px #10182816;
 }
 .error {
   background: #ffe5e6;
@@ -612,7 +612,7 @@ footer {
     background: white;
     border-top: 1px solid var(--line);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    box-shadow: 0 -6px 24px #0a20420a;
+    box-shadow: 0 -6px 24px #1018280a;
   }
   .mobile-tabs button {
     position: relative;
@@ -721,7 +721,7 @@ dialog {
   padding: 22px;
   color: var(--ink);
   margin: 20px 0;
-  box-shadow: 0 8px 32px #0a204206;
+  box-shadow: 0 8px 32px #10182806;
 }
 .tutorial .row {
   margin: 0;
@@ -752,7 +752,7 @@ dialog {
   line-height: 25px;
 }
 .tracks button[aria-pressed="true"] {
-  background: #214db5;
+  background: #006b60;
   color: white;
 }
 #services .search {
@@ -950,4 +950,308 @@ dialog::backdrop {
       linear-gradient(90deg, #081e40f5, #081e40a6),
       url(/images/hvac.webp) 75% center/cover;
   }
+}
+
+.brand svg {
+  background: #006b60;
+  stroke: white;
+}
+.front {
+  background: #e1f5ef;
+  color: #101828;
+  display: grid;
+  grid-template-columns: 1fr 46%;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+.intro {
+  padding: clamp(24px, 4vw, 52px);
+}
+.front h1 {
+  font-size: clamp(40px, 4.4vw, 68px);
+  margin: 20px 0 10px;
+  overflow-wrap: anywhere;
+}
+.front em {
+  color: #006b60;
+}
+.front p {
+  max-width: 100%;
+  color: #314851;
+}
+.front .switch {
+  background: #c4e8df;
+  padding: 4px;
+  border: none;
+}
+.front .switch button {
+  color: #173938;
+}
+.front .actions .watch {
+  background: transparent;
+  color: #075c54;
+  border: 1px solid #71a89e;
+}
+.gold,
+.front .actions .gold {
+  background: #ff782d;
+  color: #101828;
+}
+.portrait {
+  position: relative;
+  height: 100%;
+  min-height: 300px;
+}
+.portrait img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 67% center;
+  clip-path: ellipse(97% 106% at 100% 50%);
+}
+.portrait div {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  bottom: 8%;
+  left: 9%;
+  padding: 14px 18px;
+  background: white;
+  color: #005d54;
+  border-radius: 17px;
+  font-weight: 700;
+  box-shadow: 0 8px 34px #002b2730;
+}
+.install,
+.tutorial .row button {
+  background: #e1f5ef;
+  color: #005d54;
+}
+.segment {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 14px 0 22px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+}
+.segment button {
+  white-space: nowrap;
+  flex: 1;
+  border: none;
+}
+.segment .primary {
+  background: #006b60;
+}
+.ledger,
+.dash {
+  background:
+    radial-gradient(circle at 90% -80%, #0b9c85, transparent 62%), #073833;
+  color: white;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px;
+  border-radius: 22px;
+  margin: 14px 0;
+}
+.dash {
+  display: block;
+}
+.dash p {
+  max-width: 620px;
+}
+.ledger small {
+  color: #c8ede7;
+}
+.ledger h1 {
+  margin: 6px 0;
+}
+.bars {
+  display: flex;
+  flex: 1 1 350px;
+  align-items: end;
+  gap: 6px;
+  justify-content: space-around;
+}
+.bars div {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.bars i {
+  width: 23px;
+  border-radius: 6px;
+  background: #8ce1ce;
+}
+.bars small {
+  font-size: 12px;
+}
+.quick {
+  overflow: auto;
+}
+.quick button {
+  min-width: 92px;
+}
+.quick button:has(small) {
+  min-width: 190px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+.metrics .stat {
+  border-radius: 18px;
+  padding: 18px;
+  background: white;
+  border: 1px solid var(--line);
+}
+.metrics .stat b {
+  display: block;
+  font-size: 23px;
+}
+@media (max-width: 730px) {
+  .front {
+    position: relative;
+    display: block;
+  }
+  .intro {
+    position: relative;
+    z-index: 1;
+    padding: 16px;
+  }
+  .portrait {
+    position: absolute;
+    right: 0;
+    top: 70px;
+    width: 42%;
+    height: 139px;
+    min-height: 0;
+  }
+  .portrait div {
+    display: none;
+  }
+  .portrait img {
+    clip-path: ellipse(90% 51% at 94% 50%);
+    object-position: 75% center;
+  }
+  .front h1 {
+    font-size: clamp(25px, 7vw, 36px);
+    width: 61%;
+    min-height: 136px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin: 8px 0;
+  }
+  .front p {
+    font-size: 14px;
+    margin-top: 12px;
+  }
+  .front .actions button {
+    padding: 6px;
+  }
+  .ledger,
+  .dash {
+    padding: 17px;
+    gap: 12px;
+  }
+  .bars small {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .bars {
+    gap: 2px;
+    min-width: 0;
+  }
+  .categories {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .categories b {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .categories b svg {
+    display: none;
+  }
+  .categories img {
+    aspect-ratio: 1.2;
+  }
+  .categories a {
+    border-radius: 14px;
+  }
+  .segment {
+    flex-wrap: wrap;
+  }
+  .segment button {
+    font-size: 13px;
+    padding: 8px;
+  }
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e8f2f2;
+  --blue: #86e6cf;
+  --line: #34494e;
+  --soft: #214444;
+}
+[data-theme="dark"] body {
+  background: #0e191d;
+}
+[data-theme="dark"]
+  :is(
+    header,
+    article,
+    dialog,
+    .estimate,
+    .tutorial,
+    .assure,
+    .segment,
+    .metrics button,
+    .metrics .stat,
+    .categories a,
+    .search,
+    .find,
+    input,
+    select,
+    textarea,
+    .quick button,
+    .outline,
+    .mobile-tabs,
+    .actions button:not(.gold, .watch),
+    .bill,
+    .stat
+  ) {
+  background-color: #192a30;
+  color: #edf9f5;
+}
+[data-theme="dark"] :is(p, small, footer) {
+  color: #c0d2d8;
+}
+[data-theme="dark"] .front p {
+  color: #314851;
+}
+[data-theme="dark"]
+  :is(
+    .primary,
+    .selected,
+    .tracks button[aria-pressed="true"],
+    .actions button.primary
+  ) {
+  background: #006b60;
+  color: white;
+}
+[data-theme="dark"] .tracks button {
+  background: #263f45;
+}
+[data-theme="dark"] aside {
+  background: #143439;
+}
+[data-theme="dark"] .notice {
+  color: #101828;
 }

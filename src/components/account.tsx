@@ -1,3 +1,4 @@
+import { hindiTerms } from "@/lib/catalog";
 import { Earnings } from "./welcome";
 import { useState } from "react";
 import { Agreement, City, Field, Form, Policies, useMarket } from "./shared";
@@ -43,7 +44,7 @@ export function Account({ referral }: { referral: string }) {
           <p>
             {v === "Join"
               ? hi
-                ? "हर महीने काम पूरा होने पर हर अलग ग्राहक के ₹10। महीने में कुल ₹149 से ज़्यादा नहीं।"
+                ? hindiTerms
                 : terms
               : hi
                 ? "दाम और रिव्यू देखें। एक ही जगह से सारी बुकिंग सँभालें।"

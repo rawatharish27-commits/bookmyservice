@@ -1,4 +1,5 @@
-"use client";
+import { staffRole } from "@/lib/access";
+("use client");
 import { useState, useRef, useEffect } from "react";
 import { DownloadApp } from "@/components/welcome";
 import dynamic from "next/dynamic";
@@ -88,6 +89,7 @@ export default function Home() {
     [message, say] = useState(""),
     [error, warn] = useState(""),
     [loading, load] = useState(true);
+  const [dark, theme] = useState(false);
   const sequence = useRef(0),
     referral = useRef(""),
     mounted = useRef(false),
@@ -95,7 +97,7 @@ export default function Home() {
   const { city, view, slug = "", partner = "", pin = "", q = "" } = params,
     page = Number(params.page || 0);
   const user = data?.user,
-    staff = user && ["ADMIN", "SUPER_ADMIN"].includes(user.role);
+    staff = user && staffRole(user.role);
   function remember(k: string, v: string) {
     try {
       localStorage.setItem(k, v);
@@ -119,6 +121,21 @@ export default function Home() {
       const result = await api("dashboard", current);
       if (seq !== sequence.current) return;
       set(result);
+      if (
+        staffRole(result.user?.role) &&
+        !["Admin", "Alerts", "Account", "Policies"].includes(current.view)
+      ) {
+        nav({ city: current.city, view: "Admin" });
+        return;
+      }
+      if (
+        !staffRole(result.user?.role) &&
+        current.view === "Admin" &&
+        result.user
+      ) {
+        nav({ city: current.city, view: "Explore" });
+        return;
+      }
       warn("");
       if (
         !result.user &&
@@ -147,6 +164,8 @@ export default function Home() {
     let saved = "";
     try {
       saved = localStorage.city;
+      theme(localStorage.theme === "dark");
+      document.documentElement.dataset.theme = localStorage.theme || "light";
       lang(localStorage.lang !== "en");
       document.documentElement.lang = localStorage.lang !== "en" ? "hi" : "en";
     } catch {}
@@ -156,11 +175,13 @@ export default function Home() {
         (v) => v.toLowerCase() === part || v === url.searchParams.get("city"),
       ) || (cities.includes(saved) ? saved : cities[0]);
     const start = {
-      view: url.searchParams.has("policies")
-        ? "Policies"
-        : url.searchParams.has("alerts")
-          ? "Alerts"
-          : history.state?.view || "Explore",
+      view: url.searchParams.has("join")
+        ? "Join"
+        : url.searchParams.has("policies")
+          ? "Policies"
+          : url.searchParams.has("alerts")
+            ? "Alerts"
+            : history.state?.view || "Explore",
       city: c,
       partner: url.searchParams.get("partner") || "",
       slug: cat || "",
@@ -228,7 +249,7 @@ export default function Home() {
             "Session unavailable. Enable cookies and check HTTPS settings.",
           );
         set(session);
-        if (["ADMIN", "SUPER_ADMIN"].includes(me.role)) go("Admin");
+        if (staffRole(me.role)) go("Admin");
         else if (resume.current?.slug || resume.current?.partner)
           go("Explore", resume.current);
         else
@@ -254,21 +275,19 @@ export default function Home() {
       wait(false);
     }
   }
-  const tabs = user
-    ? [
-        "Explore",
-        "Customer",
-        ...(staff ? ["Admin"] : ["Provider"]),
-        "Alerts",
-        "Account",
-      ]
-    : ["Explore", "Join", "Login"];
+  const tabs = staff
+    ? ["Admin", "Alerts", "Account"]
+    : user
+      ? user.role === "PROVIDER"
+        ? ["Provider", "Customer", "Explore", "Alerts", "Account"]
+        : ["Explore", "Customer", "Alerts", "Account"]
+      : ["Explore", "Join", "Login"];
   const names: Fields = hi
     ? {
         Explore: "सेवाएँ",
         Customer: "बुकिंग",
         Provider: "मेरा काम",
-        Admin: "एडमिन",
+        Admin: "कारोबार",
         Alerts: "सूचनाएँ",
         Account: "खाता",
         Join: "काम पाएँ",
@@ -278,7 +297,7 @@ export default function Home() {
         Explore: "Explore",
         Customer: "My bookings",
         Provider: "Provider",
-        Admin: "Admin",
+        Admin: "Business",
         Alerts: "Alerts",
         Account: "Account",
         Join: "Become a partner",
@@ -298,25 +317,30 @@ export default function Home() {
       </a>
       <header>
         <nav>
-          <button className="brand" onClick={() => go("Explore")}>
+          <button
+            className="brand"
+            onClick={() => go(staff ? "Admin" : "Explore")}
+          >
             <House />
             BookMyService
           </button>
-          <label className="city">
-            <MapPin size={16} />
-            {city} ▾
-            <select
-              aria-label="City"
-              value={city}
-              onChange={(e) => go("Explore", { city: e.target.value })}
-            >
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {c}, {state(c)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!staff && (
+            <label className="city">
+              <MapPin size={16} />
+              {city} ▾
+              <select
+                aria-label="City"
+                value={city}
+                onChange={(e) => go("Explore", { city: e.target.value })}
+              >
+                {cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c}, {state(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <DownloadApp live={data?.playLive} hi={hi} go={go} />
           <div className={user ? "navlinks mobile-tabs" : "navlinks"}>
             {tabs.map((t) => {
@@ -439,7 +463,10 @@ export default function Home() {
                   <button>{hi ? "खोजें" : "Search"}</button>
                 </form>
               )}
-            {view === "Explore" ? (
+            {staff &&
+            !["Admin", "Account", "Alerts", "Policies"].includes(
+              view,
+            ) ? null : view === "Explore" ? (
               <Explore
                 key={[city, slug, pin, q, partner].join()}
                 {...{ slug, partner, pin, q }}
@@ -513,9 +540,24 @@ export default function Home() {
       </main>
       <footer>
         <b>BookMyService · India</b>
+        <button
+          onClick={() => {
+            const value = dark ? "light" : "dark";
+            remember("theme", value);
+            document.documentElement.dataset.theme = value;
+            theme(!dark);
+          }}
+        >
+          {dark ? "☀ Light" : "☾ Dark"}
+        </button>
         <button onClick={() => document.getElementById("installApp")?.click()}>
           {hi ? "ऐप लें या लिंक भेजें" : "Get or share the app"}
         </button>
+        {!staff && (
+          <a href="/business">
+            {hi ? "योजनाएँ और विज्ञापन" : "Pricing & advertising"}
+          </a>
+        )}
         <button onClick={() => go("Policies")}>
           {hi ? "नियम और सुरक्षा" : "Policies & safety"}
         </button>

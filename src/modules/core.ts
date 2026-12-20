@@ -25,7 +25,7 @@ export const amount = (v: string) =>
   z.coerce.number().int().min(1).max(1000000).parse(v) * 100;
 export const digest = (s: string) =>
   createHash("sha256").update(s).digest("hex");
-export const admin = (role: string) => ["ADMIN", "SUPER_ADMIN"].includes(role);
+export { staffRole as admin } from "../lib/access";
 export const notify = (
   tx: Tx,
   userId: string,
@@ -79,6 +79,7 @@ export async function session(token: string) {
     phone: u.phone,
     city: u.city,
     role: u.role.name,
+    starter: u.starter,
     approved: u.providerKyc[0]?.verificationStatus === "APPROVED",
     kyc: u.providerKyc[0],
     online: u.online,

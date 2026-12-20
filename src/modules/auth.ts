@@ -160,6 +160,7 @@ export async function auth(d: Input, u: Actor | null, token: string) {
     const user = await db.$transaction(async (tx) => {
       const created = await tx.user.create({
         data: {
+          starter: true,
           phone,
           email,
           passwordHash,

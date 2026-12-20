@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useMarket } from "./shared";
-import { fee, rupees } from "@/lib/catalog";
+import { starterFee, rupees } from "@/lib/catalog";
 
 export const labels: Record<string, string> = {
   "air-conditioner": "एसी",
@@ -33,10 +33,15 @@ export function Earnings() {
     [people, p] = useState(15);
   const t = (a: string, b: string) => (hi ? a : b);
   const gross = jobs * rate * 100,
-    cost = fee(people);
+    cost = starterFee(people - 5);
   return (
     <div className="estimate">
-      <strong>{t("महीने की कमाई का उदाहरण", "Monthly earnings example")}</strong>
+      <strong>
+        {t(
+          "नए Starter का पहला महीना • 5 ग्राहक मुफ़्त",
+          "First Starter month • 5 customers free",
+        )}
+      </strong>
       {[
         [t("पूरे हुए काम", "Completed jobs"), jobs, 60, 1, j],
         [t("अलग ग्राहक", "Distinct customers"), people, jobs, 1, p],
@@ -78,7 +83,13 @@ export function Earnings() {
 export function Welcome() {
   const { hi, user, city, go } = useMarket(),
     [pro, setPro] = useState(false),
-    [step, next] = useState(0);
+    [step, next] = useState(0),
+    [tour, openTour] = useState(true);
+  useEffect(() => {
+    try {
+      openTour(localStorage.walkthrough !== "done");
+    } catch {}
+  }, []);
   const t = (a: string, b: string) => (hi ? a : b);
   const steps = pro
     ? [
@@ -134,85 +145,125 @@ export function Welcome() {
   return (
     <>
       <section className="front">
-        <div className="switch">
-          {[House, Wrench].map((Icon, i) => (
+        <div className="intro">
+          <div className="switch">
+            {[House, Wrench].map((Icon, i) => (
+              <button
+                key={i}
+                aria-pressed={pro === !!i}
+                onClick={() => {
+                  openTour(true);
+                  setPro(!!i);
+                  next(0);
+                }}
+              >
+                <Icon size={17} />
+                {i
+                  ? t("मुझे काम चाहिए", "Find work")
+                  : t("काम करवाना है", "Book help")}
+              </button>
+            ))}
+          </div>
+          <h1>
+            {pro
+              ? t("हुनर आपका,", "Your skills,")
+              : user
+                ? t("नमस्ते, ", "Hello, ") + user.name.split(" ")[0] + "!"
+                : t("घर का काम,", "Home repairs,")}
+            <br />
+            <em>
+              {pro
+                ? t("दाम भी आपके।", "your rates.")
+                : user
+                  ? t("क्या ठीक कराएँ?", "Need a hand?")
+                  : t("अब आसान।", "made simple.")}
+            </em>
+          </h1>
+          <p>
+            {city} ·{" "}
+            {pro
+              ? t(
+                  "अपना रेट और समय खुद तय करें। जुड़ना मुफ़्त है।",
+                  "Choose your price and hours. Join free.",
+                )
+              : t(
+                  "पास के कारीगरों के दाम और रिव्यू देखें। बुकिंग शुल्क ₹0।",
+                  "Compare local rates and reviews. ₹0 booking fee.",
+                )}
+          </p>
+          <div className="actions">
+            <button className="gold" onClick={act}>
+              {pro
+                ? t("काम शुरू करें", "Get started")
+                : t("सेवा चुनें", "See services")}{" "}
+              <ArrowRight size={18} />
+            </button>
             <button
-              key={i}
-              aria-pressed={pro === !!i}
+              className="watch"
               onClick={() => {
-                setPro(!!i);
-                next(0);
+                openTour(true);
+                requestAnimationFrame(() =>
+                  document.getElementById("tour")?.scrollIntoView(),
+                );
               }}
             >
-              <Icon size={17} />
-              {i
-                ? t("मुझे काम चाहिए", "Find work")
-                : t("काम करवाना है", "Book help")}
+              <Play size={15} />
+              {t("डेमो देखें", "See demo")}
             </button>
-          ))}
+          </div>
         </div>
-        <h1>
-          {pro ? t("आपका हुनर,", "Your skills,") : t("घर में क्या", "What needs")}
-          <br />
-          <em>
+        <div className="portrait">
+          <img
+            src={pro ? "/images/electrician.webp" : "/images/hvac.webp"}
+            alt=""
+          />
+          <div>
+            <ShieldCheck size={20} />
             {pro
-              ? t("आपका अपना काम।", "your business.")
-              : t("ठीक करना है?", "fixing today?")}
-          </em>
-        </h1>
-        <p>
-          {city} ·{" "}
-          {pro
-            ? t(
-                "अपना रेट और समय खुद तय करें। जुड़ना मुफ़्त है।",
-                "Choose your price and hours. Join free.",
-              )
-            : t(
-                "पास के कारीगरों के दाम और रिव्यू देखें। बुकिंग शुल्क ₹0।",
-                "Compare local rates and reviews. ₹0 booking fee.",
-              )}
-        </p>
-        <div className="actions">
-          <button className="gold" onClick={act}>
-            {pro ? t("काम शुरू करें", "Get started") : t("सेवा चुनें", "See services")}{" "}
-            <ArrowRight size={18} />
-          </button>
-          <button
-            className="watch"
-            onClick={() => document.getElementById("tour")?.scrollIntoView()}
-          >
-            <Play size={15} />
-            {t("डेमो देखें", "See demo")}
-          </button>
+              ? t("पहले 5 अलग ग्राहक मुफ़्त*", "First 5 distinct customers free*")
+              : t("बुकिंग शुल्क ₹0", "₹0 booking fee")}
+          </div>
         </div>
       </section>
-      <section className="tutorial" id="tour">
-        <div className="row">
-          <strong>{t("ऐसे काम करता है", "How it works")}</strong>
-          <small>
-            {t("डेमो", "Demo")} · {step + 1}/3
-          </small>
-        </div>
-        <div className="tracks">
-          {steps.map(([title], i) => (
-            <button key={i} aria-pressed={step === i} onClick={() => next(i)}>
-              <b>{i + 1}</b>
-              {title}
+      {tour && (
+        <section className="tutorial" id="tour">
+          <div className="row">
+            <strong>{t("ऐसे काम करता है", "How it works")}</strong>
+            <small>
+              {t("डेमो", "Demo")} · {step + 1}/3{" "}
+              <button
+                onClick={() => {
+                  openTour(false);
+                  try {
+                    localStorage.walkthrough = "done";
+                  } catch {}
+                }}
+              >
+                {t("छोड़ें", "Skip")} ×
+              </button>
+            </small>
+          </div>
+          <div className="tracks">
+            {steps.map(([title], i) => (
+              <button key={i} aria-pressed={step === i} onClick={() => next(i)}>
+                <b>{i + 1}</b>
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            <span aria-live="polite">{steps[step][1]}</span>
+            <button onClick={() => (step === 2 ? act() : next(step + 1))}>
+              {step < 2
+                ? t("आगे", "Next")
+                : pro
+                  ? t("जुड़ें", "Join")
+                  : t("सेवाएँ", "Browse")}
+              <ChevronRight size={16} />
             </button>
-          ))}
-        </div>
-        <div className="row">
-          <span aria-live="polite">{steps[step][1]}</span>
-          <button onClick={() => (step === 2 ? act() : next(step + 1))}>
-            {step < 2
-              ? t("आगे", "Next")
-              : pro
-                ? t("जुड़ें", "Join")
-                : t("सेवाएँ", "Browse")}
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
       {pro && <Earnings />}
     </>
   );

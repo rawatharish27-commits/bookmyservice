@@ -1,10 +1,31 @@
+import { hindiTerms } from "@/lib/catalog";
 import { Welcome, Confidence, labels } from "./welcome";
 import { BadgeCheck, ArrowUpRight, Search, Star } from "lucide-react";
-import { useState } from "react";
-import { terms, rupees, catalog } from "@/lib/catalog";
+import { useState, useEffect, useRef } from "react";
+import { terms, rupees } from "@/lib/catalog";
 import { Form, Field, Slot, useMarket, Listing } from "./shared";
 function lookup(q: string): Record<string, string> {
-  const slug = Object.keys(labels).find((k) => labels[k] === q);
+  const aliases: Record<string, string> = {
+    bijli: "electrician",
+    बिजली: "electrician",
+    nal: "plumber",
+    नल: "plumber",
+    ac: "air-conditioner",
+    fridge: "refrigerator",
+    ro: "water-purifier",
+    tv: "tv-repair",
+    pankha: "electrician",
+    पंखा: "electrician",
+  };
+  const slug = Object.keys(labels).find(
+    (k) =>
+      labels[k] === q ||
+      k === q.toLowerCase() ||
+      q
+        .toLowerCase()
+        .split(" ")
+        .some((w) => Object.hasOwn(aliases, w) && aliases[w] === k),
+  );
   return slug ? { slug } : { q };
 }
 export function Explore({
@@ -19,6 +40,28 @@ export function Explore({
   pin: string;
 }) {
   const { user, city, data, go, hi } = useMarket();
+  const adRef = useRef<HTMLElement>(null);
+  const adId = data.sponsor?.id;
+  function track(metric: string) {
+    if (adId)
+      fetch("/api/campaign", {
+        method: "POST",
+        headers: { "X-BMS": "1" },
+        body: JSON.stringify({ id: adId, metric }),
+        keepalive: true,
+      }).catch(() => {});
+  }
+  useEffect(() => {
+    if (!adRef.current || !adId) return;
+    const obs = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        track("view");
+        obs.disconnect();
+      }
+    });
+    obs.observe(adRef.current);
+    return () => obs.disconnect();
+  }, [adId]);
   const category = data.categories.find((c) => c.slug === slug);
   const active = data.locations.some((l) => l.city === city && l.isActive);
   return (
@@ -40,6 +83,7 @@ export function Explore({
               }}
             >
               <Search />
+              <Voice hi={hi} search={(q) => go("Explore", lookup(q))} />
               <input
                 type="search"
                 required
@@ -81,6 +125,22 @@ export function Explore({
               ))}
           </div>
         </>
+      )}
+      {!!data.featured?.length && (
+        <div className="quick">
+          {data.featured.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => go("Explore", { partner: s.providerId })}
+            >
+              <small>{hi ? "प्रायोजित" : "Sponsored"}</small>
+              <br />
+              {s.title} · {rupees(s.pricePaise)}
+              <br />
+              {s.provider.name}
+            </button>
+          ))}
+        </div>
       )}
       <div className="row">
         <h2>
@@ -161,10 +221,11 @@ export function Explore({
       )}
       <Confidence />
       {data.sponsor && !slug && !partner && !pin && !q && (
-        <article className="row">
+        <article className="row" ref={adRef}>
           <small>{hi ? "विज्ञापन" : "Sponsored"}</small>
           <a
             href={data.sponsor.url}
+            onClick={() => track("click")}
             rel="sponsored noreferrer noopener"
             target="_blank"
           >
@@ -176,11 +237,7 @@ export function Explore({
         <h2>
           {hi ? "हुनर है? अपने शहर में काम पाएँ।" : "Offer your skills locally"}
         </h2>
-        <p>
-          {hi
-            ? "काम पूरा होने पर हर अलग ग्राहक के ₹10। एक महीने में अधिकतम ₹149। उसी महीने दोबारा आए ग्राहक पर कोई नया शुल्क नहीं।"
-            : terms}
-        </p>
+        <p>{hi ? hindiTerms : terms}</p>
         <button className="gold" onClick={() => go(user ? "Provider" : "Join")}>
           {hi ? "अपनी सेवा जोड़ें" : "Offer services"} →
         </button>
@@ -310,5 +367,42 @@ function Service({ item: s }: { item: Listing }) {
         )
       )}
     </article>
+  );
+}
+
+function Voice({ hi, search }: { hi: boolean; search: (q: string) => void }) {
+  const [ok, show] = useState(false);
+  useEffect(
+    () =>
+      show(
+        "webkitSpeechRecognition" in window || "SpeechRecognition" in window,
+      ),
+    [],
+  );
+  if (!ok) return null;
+  return (
+    <button
+      type="button"
+      aria-label={hi ? "बोलकर खोजें" : "Voice search"}
+      onClick={() => {
+        type Speech = {
+          lang: string;
+          start(): void;
+          onresult: (e: { results: { transcript: string }[][] }) => void;
+          onerror: () => void;
+        };
+        const w = window as unknown as Window & {
+          SpeechRecognition: new () => Speech;
+          webkitSpeechRecognition: new () => Speech;
+        };
+        const speech = new (w.SpeechRecognition || w.webkitSpeechRecognition)();
+        speech.lang = hi ? "hi-IN" : "en-IN";
+        speech.onresult = (e) => search(e.results[0][0].transcript);
+        speech.onerror = () => show(false);
+        speech.start();
+      }}
+    >
+      🎙
+    </button>
   );
 }

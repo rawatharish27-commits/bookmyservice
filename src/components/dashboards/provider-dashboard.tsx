@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { Sales } from "../commerce";
+import { hindiTerms } from "@/lib/catalog";
 import { Earnings, labels } from "../welcome";
 
 import { QRCodeSVG } from "qrcode.react";
@@ -6,6 +9,7 @@ import { day, times, terms, rupees } from "@/lib/catalog";
 import { Visits } from "./client-dashboard";
 export function ProviderDashboard() {
   const { user, data, hi } = useMarket();
+  const [panel, set] = useState(0);
   const link =
     typeof window === "undefined"
       ? ""
@@ -35,40 +39,102 @@ export function ProviderDashboard() {
           />
         )}
       </div>
-      <div className="dash">
-        <small>{hi ? "अगला कदम" : "Next step"}</small>
-        <h2>
-          {!user.approved
-            ? hi
-              ? "अपने काम का नमूना भेजें"
-              : "Submit a work sample"
-            : !data.owned.length
+      {user.approved && (
+        <>
+          <div className="segment">
+            {(hi
+              ? ["आज का काम", "सेवाएँ और QR", "कमाई", "प्लान व प्रचार"]
+              : ["Work", "Listings & QR", "Earnings", "Plans & boosts"]
+            ).map((label, i) => (
+              <button
+                className={i === panel ? "primary" : ""}
+                key={label}
+                onClick={() => set(i)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {panel === 3 && <Sales />}
+          {(panel === 0 || panel === 2) && (
+            <div className="ledger">
+              <div>
+                <small>
+                  {hi ? "इस महीने के पूरे काम" : "Completed work this month"} ·{" "}
+                  {data.period}
+                </small>
+                <h1>
+                  {rupees(
+                    data.work.reduce(
+                      (a, r) => a + (r._sum.agreedPaise || 0),
+                      0,
+                    ),
+                  )}
+                </h1>
+                <span>
+                  {data.work.reduce((a, r) => a + r._count, 0)}{" "}
+                  {hi ? "काम पूरे" : "completed"}
+                </span>
+              </div>
+              <div>
+                <small>{hi ? "ग्राहकों से लेना बाकी" : "Customer dues"}</small>
+                <h2>
+                  {rupees(
+                    data.work
+                      .filter((r) => r.paymentStatus !== "PAID")
+                      .reduce((a, r) => a + (r._sum.agreedPaise || 0), 0),
+                  )}
+                </h2>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {(!user.approved || panel === 0) && (
+        <div className="dash">
+          <small>{hi ? "अगला कदम" : "Next step"}</small>
+          <h2>
+            {!user.approved
               ? hi
-                ? "सेवा और दाम जोड़ें"
-                : "Add a service and rates"
-              : !data.owned.some((s) => s.isApproved && s.isActive)
+                ? "अपने काम का नमूना भेजें"
+                : "Submit a work sample"
+              : !data.owned.length
                 ? hi
-                  ? "सेवा की मंज़ूरी और स्थिति देखें"
-                  : "Check listing approval and availability"
-                : !user.online
+                  ? "सेवा और दाम जोड़ें"
+                  : "Add a service and rates"
+                : !data.owned.some((s) => s.isApproved && s.isActive)
                   ? hi
-                    ? "काम लेने के लिए ऑनलाइन आएँ"
-                    : "Go online for requests"
-                  : hi
-                    ? "आए हुए अनुरोध देखें"
-                    : "Check incoming requests"}
-        </h2>
-        <p>
-          {hi
-            ? "अपना इलाका और समय तय करें। मंज़ूरी के बाद अपना लिंक ग्राहकों को भेजें।"
-            : "Choose your area and hours. Share your link after approval."}
-        </p>
-      </div>
-      <details>
-        <summary>{hi ? "कमाई का हिसाब समझें" : "Estimate your earnings"}</summary>
-        <Earnings />
-      </details>
-      {user.approved && <Billing />}
+                    ? "सेवा की मंज़ूरी और स्थिति देखें"
+                    : "Check listing approval and availability"
+                  : !user.online
+                    ? hi
+                      ? "काम लेने के लिए ऑनलाइन आएँ"
+                      : "Go online for requests"
+                    : hi
+                      ? "आए हुए अनुरोध देखें"
+                      : "Check incoming requests"}
+          </h2>
+          <p>
+            {hi
+              ? "अपना इलाका और समय तय करें। मंज़ूरी के बाद अपना लिंक ग्राहकों को भेजें।"
+              : "Choose your area and hours. Share your link after approval."}
+          </p>
+          {user.approved && (
+            <button className="gold" onClick={() => set(1)}>
+              {hi ? "सेवाएँ सँभालें" : "Manage listings"} →
+            </button>
+          )}
+        </div>
+      )}
+      {(!user.approved || panel === 2) && (
+        <details>
+          <summary>
+            {hi ? "कमाई का हिसाब समझें" : "Estimate your earnings"}
+          </summary>
+          <Earnings />
+        </details>
+      )}
+      {user.approved && panel === 2 && <Billing />}
       {!user.approved ? (
         <article>
           <h2>
@@ -113,72 +179,74 @@ export function ProviderDashboard() {
         </article>
       ) : (
         <>
-          <Summary />
-          <div className="split">
-            <article>
-              <h2>{hi ? "सेवाएँ और समय" : "Services & hours"}</h2>
-              {data.owned.map((s) => (
-                <div key={s.id}>
-                  <strong>
-                    {s.title} · {rupees(s.pricePaise)}
-                  </strong>
-                  <p>
-                    {s.city} · {s.approvalStatus} {s.rejectionReason}
-                  </p>
-                  {s.isApproved && (
-                    <Form
-                      action="pause"
-                      fields={{ id: s.id }}
-                      label={s.isActive ? "Pause" : "Resume"}
-                    />
-                  )}
-                  <details>
-                    <summary>Edit & resubmit</summary>
-                    <ListingForm item={s} />
-                  </details>
-                </div>
-              ))}
-              <details>
-                <summary>＋ {hi ? "सेवा जोड़ें" : "Add service"}</summary>
-                <ListingForm />
-              </details>
-              <details>
-                <summary>Days off</summary>
-                <p>{user.off.join(", ")}</p>
-                <Form action="holiday" label="Add / remove day off">
-                  <Field type="date" label="Date" name="date" min={day()} />
-                </Form>
-              </details>
-            </article>
-            <article>
-              <h2>{hi ? "अपना काम बढ़ाएँ" : "Grow your business"}</h2>
-              <p>
-                {hi
-                  ? "यह कोड दिखाएँ या अपना लिंक भेजें। आपके लिंक से जुड़े लोग"
-                  : "Show this code or share your listings. Referrals"}{" "}
-                · {data.invites}
-              </p>
-              <QRCodeSVG
-                title="Scan to open the provider profile"
-                aria-label="Provider profile QR code"
-                size={128}
-                marginSize={4}
-                value={link}
-              />
-              <p>
-                <a href={"https://wa.me/?text=" + encodeURIComponent(link)}>
-                  {hi ? "WhatsApp पर भेजें" : "Share on WhatsApp"} ↗
-                </a>
-              </p>
-              <input
-                aria-label="Provider link"
-                value={link}
-                readOnly
-                onFocus={(e) => e.target.select()}
-              />
-            </article>
-          </div>
-          <Visits />
+          {panel === 2 && <Summary />}
+          {panel === 1 && (
+            <div className="split">
+              <article>
+                <h2>{hi ? "सेवाएँ और समय" : "Services & hours"}</h2>
+                {data.owned.map((s) => (
+                  <div key={s.id}>
+                    <strong>
+                      {s.title} · {rupees(s.pricePaise)}
+                    </strong>
+                    <p>
+                      {s.city} · {s.approvalStatus} {s.rejectionReason}
+                    </p>
+                    {s.isApproved && (
+                      <Form
+                        action="pause"
+                        fields={{ id: s.id }}
+                        label={s.isActive ? "Pause" : "Resume"}
+                      />
+                    )}
+                    <details>
+                      <summary>Edit & resubmit</summary>
+                      <ListingForm item={s} />
+                    </details>
+                  </div>
+                ))}
+                <details>
+                  <summary>＋ {hi ? "सेवा जोड़ें" : "Add service"}</summary>
+                  <ListingForm />
+                </details>
+                <details>
+                  <summary>Days off</summary>
+                  <p>{user.off.join(", ")}</p>
+                  <Form action="holiday" label="Add / remove day off">
+                    <Field type="date" label="Date" name="date" min={day()} />
+                  </Form>
+                </details>
+              </article>
+              <article>
+                <h2>{hi ? "अपना काम बढ़ाएँ" : "Grow your business"}</h2>
+                <p>
+                  {hi
+                    ? "यह कोड दिखाएँ या अपना लिंक भेजें। आपके लिंक से जुड़े लोग"
+                    : "Show this code or share your listings. Referrals"}{" "}
+                  · {data.invites}
+                </p>
+                <QRCodeSVG
+                  title="Scan to open the provider profile"
+                  aria-label="Provider profile QR code"
+                  size={128}
+                  marginSize={4}
+                  value={link}
+                />
+                <p>
+                  <a href={"https://wa.me/?text=" + encodeURIComponent(link)}>
+                    {hi ? "WhatsApp पर भेजें" : "Share on WhatsApp"} ↗
+                  </a>
+                </p>
+                <input
+                  aria-label="Provider link"
+                  value={link}
+                  readOnly
+                  onFocus={(e) => e.target.select()}
+                />
+              </article>
+            </div>
+          )}
+          {panel === 0 && <Visits />}
         </>
       )}
     </>
@@ -286,11 +354,7 @@ export function Billing() {
   return (
     <article className="bill">
       <h2>{hi ? "मासिक प्लेटफ़ॉर्म शुल्क" : "Monthly platform fees"}</h2>
-      <p>
-        {hi
-          ? "हर महीने हर अलग ग्राहक का पहला पूरा काम ₹10। महीने में अधिकतम ₹149। रद्द या उसी ग्राहक की दोबारा बुकिंग पर अतिरिक्त शुल्क नहीं।"
-          : terms}
-      </p>
+      <p>{hi ? hindiTerms : terms}</p>
       <h3>{period} · IST</h3>
       <div className="metrics">
         {[

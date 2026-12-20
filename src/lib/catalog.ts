@@ -31,7 +31,7 @@ export const flow = [
   "COMPLETED",
 ];
 export const terms =
-  "₹10 per distinct customer with a confirmed completion each calendar month (IST), capped at ₹149 per provider. No upfront fee, no charge for cancellations or repeat customers that month.";
+  "New Starter accounts get their first five distinct customers free once, then ₹10 per unique completed customer per IST month, capped at ₹199. Existing providers retain ₹149. Growth ₹149 and Business ₹399 cover 30 days after verification. No auto-renewal. Prior dues remain. No fee for cancellations.";
 export const policies = {
   TERMS:
     "Adults only. Give accurate information and keep account credentials private. Service contracts are between the customer and independent provider.",
@@ -65,3 +65,18 @@ export const policies = {
   GRIEVANCE:
     "Use the operator contact in Account for privacy, safety, payment or service complaints. Quote your booking number.",
 };
+
+export const plans = {
+  GROWTH: { price: 14900, days: 30, limit: 10 },
+  BUSINESS: { price: 39900, days: 30, limit: 30 },
+  FEATURED: { price: 29900, days: 30, limit: 0 },
+  WEEK: { price: 9900, days: 7, limit: 0 },
+  DAY: { price: 1900, days: 1, limit: 0 },
+  FESTIVAL: { price: 49900, days: 30, limit: 0 },
+};
+export const subscription = ["GROWTH", "BUSINESS"];
+export const boost = ["FEATURED", "WEEK", "DAY", "FESTIVAL"];
+export const starterFee = (billable: number) =>
+  Math.min(19900, Math.max(0, billable) * 1000);
+export const hindiTerms =
+  "नए खाते पर पहले 5 अलग ग्राहक एक बार मुफ़्त। फिर हर महीने काम पूरा होने पर प्रति अलग ग्राहक ₹10, अधिकतम ₹199। पुराने खातों की सीमा ₹149। रद्द काम पर शुल्क नहीं।";
