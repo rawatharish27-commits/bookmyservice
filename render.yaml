@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: bookmyservice
+    runtime: docker
+    plan: starter
+    region: singapore
+    rootDir: cloud
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/desk
+    autoDeployTrigger: "off"
+    envVars:
+      - key: STAFF_PASSWORD
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DB_FILE
+        value: /data/requests.sqlite
+    disk:
+      name: bookings
+      mountPath: /data
+      sizeGB: 1

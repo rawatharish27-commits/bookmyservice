@@ -1,0 +1,423 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #10233e;
+  --mint: #acf3cf;
+  --line: #dce4eb;
+}
+body {
+  margin: 0;
+  background: #f7f9fb;
+  color: var(--ink);
+  font:
+    16px/1.45 Arial,
+    sans-serif;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+main,
+nav,
+footer {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+nav,
+footer,
+.row,
+.brand,
+.tabs,
+.city,
+.search,
+.card strong,
+article,
+article p,
+.locations {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+nav {
+  height: 80px;
+}
+button,
+a,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+.city {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  padding: 10px;
+  border-radius: 12px;
+}
+button:hover {
+  background: #e7eff5;
+}
+.brand {
+  font-size: 22px;
+  letter-spacing: -1px;
+  padding: 0;
+}
+i,
+.search a {
+  background: var(--ink);
+  color: var(--mint);
+  padding: 9px;
+  display: flex;
+  border-radius: 12px;
+}
+.tabs {
+  background: #f2f5f8;
+  padding: 4px;
+  border-radius: 14px;
+  font-size: 14px;
+  gap: 2px;
+}
+.tabs button {
+  padding: 9px 20px;
+  color: #526377;
+}
+.tabs .selected {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 5px #0122;
+}
+.city {
+  position: relative;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.city select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.city:focus-within,
+.search:focus-within {
+  outline: 2px solid teal;
+}
+.hero {
+  margin-top: 30px;
+  border-radius: 26px;
+  background:
+    linear-gradient(90deg, #0d223c 34%, #0d223ce8 45%, #0d223c12 85%),
+    url(/images/hvac.jpg) right 35% / 66% auto no-repeat,
+    #0d223c;
+  color: white;
+  padding: 48px 5%;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.kicker span {
+  height: 9px;
+  width: 9px;
+  background: var(--mint);
+  border-radius: 100%;
+}
+h1 {
+  font-size: clamp(36px, 5vw, 65px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  margin: 22px 0 14px;
+}
+em {
+  color: var(--mint);
+  font-style: normal;
+}
+.hero p {
+  color: #e2e9ef;
+  margin: 0 0 28px;
+}
+.search {
+  border-radius: 15px;
+  padding: 7px 8px 7px 18px;
+  background: white;
+  color: var(--ink);
+  max-width: 480px;
+}
+.search input {
+  border: none;
+  outline: none;
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+}
+.search a {
+  background: var(--mint);
+  color: var(--ink);
+}
+.row {
+  margin: 36px 0 18px;
+  flex-wrap: wrap;
+}
+.row > div {
+  margin-right: auto;
+}
+h2,
+h3 {
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: 30px;
+}
+small,
+footer,
+article p,
+.how p {
+  color: #526377;
+  font-size: 14px;
+}
+.grid,
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+.card,
+article,
+.metrics button,
+.empty {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.card {
+  padding: 0;
+  overflow: hidden;
+  display: block;
+  text-align: left;
+  transition: 0.2s;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px #152a4415;
+}
+.card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.75;
+  object-fit: cover;
+}
+.card strong {
+  padding: 18px;
+  letter-spacing: -0.02em;
+}
+.card svg {
+  flex-shrink: 0;
+}
+.how,
+.empty {
+  margin-top: 32px;
+  padding: 32px;
+  background: #e1f5ec;
+  border-radius: 18px;
+}
+.locations,
+.empty {
+  justify-content: center;
+  text-align: center;
+  flex-wrap: wrap;
+  margin: 20px auto;
+}
+footer {
+  margin-top: 45px;
+  border-top: 1px solid var(--line);
+  padding: 24px 0;
+}
+dialog {
+  width: min(440px, 94%);
+  border: none;
+  border-radius: 20px;
+  color: var(--ink);
+  padding: 28px;
+}
+dialog::backdrop {
+  background: #08192eb0;
+}
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+form,
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+form {
+  gap: 14px;
+}
+input,
+select {
+  min-width: 0;
+  background: white;
+  padding: 12px;
+  border: 1px solid #bac9d6;
+  border-radius: 9px;
+  font-weight: 400;
+  font-size: 16px;
+}
+.primary,
+.metrics .active {
+  background: var(--ink);
+  color: white;
+  padding: 14px;
+}
+.primary:hover {
+  background: #174469;
+}
+.metrics {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin: 24px 0;
+}
+.metrics button {
+  display: grid;
+  text-align: left;
+  justify-content: start;
+  padding: 18px;
+  font-size: 14px;
+}
+.metrics b {
+  font-size: 30px;
+}
+.metrics .active b {
+  color: var(--mint);
+}
+article {
+  padding: 24px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+article p {
+  justify-content: start;
+  margin: 9px 0;
+}
+article svg {
+  width: 16px;
+}
+article > div:last-child {
+  display: grid;
+  gap: 10px;
+}
+mark {
+  background: #def8ed;
+  color: #146343;
+  padding: 6px 12px;
+  border-radius: 16px;
+  width: fit-content;
+  font-size: 14px;
+}
+[role="alert"] {
+  color: #a32424;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .hero {
+    background-size: cover, cover;
+  }
+}
+@media (max-width: 680px) {
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 14px 0;
+  }
+  .tabs {
+    order: 3;
+    width: 100%;
+  }
+  .tabs button {
+    flex: 1;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .city {
+    padding: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .hero {
+    margin-top: 14px;
+    padding: 32px 18px 20px;
+    background-position:
+      center,
+      65% center;
+    background-image:
+      linear-gradient(90deg, #0d223cf5, #0d223c77), url(/images/hvac.jpg);
+  }
+  .hero p {
+    font-size: 14px;
+    max-width: 220px;
+  }
+  .search {
+    gap: 5px;
+    padding-left: 8px;
+  }
+  .search input {
+    font-size: 14px;
+  }
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .card strong {
+    padding: 12px;
+    font-size: 14px;
+    min-height: 64px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    justify-content: start;
+    gap: 0;
+  }
+  .card strong {
+    width: 100%;
+  }
+  h2 {
+    font-size: 23px;
+  }
+  .metrics button {
+    padding: 10px;
+    font-size: 12px;
+  }
+  article {
+    display: grid;
+    padding: 16px;
+  }
+  footer,
+  .locations {
+    font-size: 12px;
+  }
+}
