@@ -107,7 +107,13 @@ export function ProviderDashboard() {
                 Display this code or share your public listings. You have{" "}
                 {data.invites} referrals.
               </p>
-              <QRCodeSVG size={112} value={link} />
+              <QRCodeSVG
+                title="Scan to open the provider profile"
+                aria-label="Provider profile QR code"
+                size={128}
+                marginSize={4}
+                value={link}
+              />
               <p>
                 <a href={"https://wa.me/?text=" + encodeURIComponent(link)}>
                   Share on WhatsApp ↗

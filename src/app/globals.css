@@ -610,3 +610,71 @@ footer {
 .stat b {
   font-size: clamp(18px, 2vw, 28px);
 }
+.compact,
+.navlinks svg {
+  display: none;
+}
+.navlinks sup {
+  margin-left: 4px;
+}
+@media (max-width: 730px) {
+  body:has(.mobile-tabs) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  nav:has(.mobile-tabs) {
+    min-height: 64px;
+    gap: 2px;
+  }
+  nav:has(.mobile-tabs) .brand {
+    font-size: 15px;
+    padding-right: 0;
+  }
+  nav:has(.mobile-tabs) .brand svg {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+  }
+  .mobile-tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 9;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 1px;
+    background: white;
+    border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 24px #0a20420a;
+  }
+  .mobile-tabs button {
+    position: relative;
+    display: flex;
+    flex: 1 1 20%;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    padding: 7px 0;
+  }
+  .mobile-tabs .selected {
+    color: var(--blue);
+    background: var(--soft);
+  }
+  .mobile-tabs svg,
+  .compact {
+    display: inline-block;
+  }
+  .wide {
+    display: none;
+  }
+  .mobile-tabs sup {
+    position: absolute;
+    top: 0;
+    right: 12%;
+    border-radius: 50%;
+    font-size: 10px;
+    padding: 1px 5px;
+    background: #ffd151;
+    color: var(--ink);
+  }
+}

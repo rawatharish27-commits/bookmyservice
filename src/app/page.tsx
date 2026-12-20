@@ -1,7 +1,18 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { House, MapPin, RefreshCw } from "lucide-react";
+import {
+  House,
+  MapPin,
+  RefreshCw,
+  Compass,
+  CalendarDays,
+  Wrench,
+  Bell,
+  UserRound,
+  LayoutDashboard,
+  LogOut,
+} from "lucide-react";
 import {
   Market,
   Model,
@@ -29,6 +40,14 @@ const Provider = dynamic(() =>
     (m) => m.ProviderDashboard,
   ),
 );
+const icons: Record<string, typeof House> = {
+  Explore: Compass,
+  Customer: CalendarDays,
+  Provider: Wrench,
+  Admin: LayoutDashboard,
+  Alerts: Bell,
+  Account: UserRound,
+};
 const auth = [
   "register",
   "login",
@@ -128,6 +147,7 @@ export default function Home() {
     try {
       saved = localStorage.city;
       lang(localStorage.lang === "hi");
+      document.documentElement.lang = localStorage.lang === "hi" ? "hi" : "en";
     } catch {}
     referral.current = url.searchParams.get("ref") || "";
     const c =
@@ -215,7 +235,14 @@ export default function Home() {
         resume.current = null;
       } else if (action === "book") go("Customer");
       else await refresh(params, true);
-      say(result.message || "Saved ✓");
+      say(
+        result.message ||
+          (["login", "logout", "logoutAll"].includes(action)
+            ? ""
+            : hi
+              ? "सहेजा गया ✓"
+              : "Saved ✓"),
+      );
       return true;
     } catch (e) {
       warn((e as Error).message);
@@ -287,20 +314,33 @@ export default function Home() {
               ))}
             </select>
           </label>
-          <div className="navlinks">
-            {tabs.map((t) => (
-              <button
-                key={t}
-                className={
-                  t === view ? "selected" : t === "Login" ? "primary" : ""
-                }
-                onClick={() => go(t)}
-                aria-current={view === t ? "page" : undefined}
-              >
-                {names[t]}
-                {t === "Alerts" && count ? " " + count : ""}
-              </button>
-            ))}
+          <div className={user ? "navlinks mobile-tabs" : "navlinks"}>
+            {tabs.map((t) => {
+              const Icon = icons[t];
+              return (
+                <button
+                  key={t}
+                  className={
+                    t === view ? "selected" : t === "Login" ? "primary" : ""
+                  }
+                  onClick={() => go(t)}
+                  aria-current={view === t ? "page" : undefined}
+                >
+                  {user && Icon && <Icon size={19} aria-hidden />}
+                  <span>
+                    {t === "Customer" && !hi ? (
+                      <>
+                        <span className="wide">My bookings</span>
+                        <span className="compact">Visits</span>
+                      </>
+                    ) : (
+                      names[t]
+                    )}
+                  </span>
+                  {t === "Alerts" && count ? <sup>{count}</sup> : null}
+                </button>
+              );
+            })}
           </div>
           <button
             onClick={() => {
@@ -312,8 +352,13 @@ export default function Home() {
             {hi ? "EN" : "हिं"}
           </button>
           {user && (
-            <button disabled={busy} onClick={() => run("logout", {})}>
-              {hi ? "बाहर" : "Sign out"}
+            <button
+              aria-label={hi ? "बाहर" : "Sign out"}
+              disabled={busy}
+              onClick={() => run("logout", {})}
+            >
+              <LogOut size={18} className="compact" />
+              <span className="wide">{hi ? "बाहर" : "Sign out"}</span>
             </button>
           )}
         </nav>

@@ -110,7 +110,7 @@ export function Explore({
         }}
       >
         <input
-          aria-label="PIN code"
+          aria-label={hi ? "पिन कोड" : "PIN code"}
           name="filterPin"
           pattern="[1-9][0-9]{5}"
           defaultValue={pin}
@@ -176,7 +176,7 @@ export function Explore({
   );
 }
 function Service({ item: s }: { item: Listing }) {
-  const { user, go, data } = useMarket();
+  const { user, go, data, hi } = useMarket();
   const [saved, choose] = useState("");
   const address = data.saved?.find((a) => a.id === saved);
   return (
@@ -230,7 +230,9 @@ function Service({ item: s }: { item: Listing }) {
               style="outline"
             />
             <details>
-              <summary>Book a visit · {rupees(s.pricePaise)}</summary>
+              <summary>
+                {hi ? "बुकिंग करें" : "Book a visit"} · {rupees(s.pricePaise)}
+              </summary>
               <label>
                 Use address
                 <select value={saved} onChange={(e) => choose(e.target.value)}>
@@ -248,22 +250,29 @@ function Service({ item: s }: { item: Listing }) {
                 key={saved}
                 action="book"
                 fields={{ id: s.id, paise: String(s.pricePaise) }}
-                label="Confirm booking"
+                label={hi ? "बुकिंग की पुष्टि करें" : "Confirm booking"}
               >
                 <Field
-                  label={"Street and landmark · " + s.city}
+                  label={
+                    (hi ? "पता और लैंडमार्क · " : "Street and landmark · ") +
+                    s.city
+                  }
                   name="address"
                   minLength={8}
                   defaultValue={address?.line}
                 />
                 <Field
                   name="pin"
-                  label="PIN code"
+                  label={hi ? "पिन कोड" : "PIN code"}
                   pattern="[1-9][0-9]{5}"
                   defaultValue={address?.pin}
                 />
                 <Slot s={s} />
-                <Field label="Notes · optional" required={false} name="notes" />
+                <Field
+                  label={hi ? "अन्य जानकारी · वैकल्पिक" : "Notes · optional"}
+                  required={false}
+                  name="notes"
+                />
                 <label className="check">
                   <input name="save" type="checkbox" />
                   Save address

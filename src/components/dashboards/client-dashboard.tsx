@@ -91,24 +91,33 @@ export function Visits() {
                         : undefined
                     }
                     label={
-                      [
-                        "Accept request",
-                        "On my way",
-                        "Mark arrived",
-                        "Start work",
-                        "Request completion",
-                        "Confirm completion",
-                      ][i]
+                      hi
+                        ? [
+                            "स्वीकार करें",
+                            "रास्ते में",
+                            "पहुँच गया",
+                            "काम शुरू करें",
+                            "पुष्टि माँगें",
+                            "काम पूरा हुआ",
+                          ][i]
+                        : [
+                            "Accept request",
+                            "On my way",
+                            "Mark arrived",
+                            "Start work",
+                            "Request completion",
+                            "Confirm completion",
+                          ][i]
                     }
                   />
                 )}
               {early && !issue && (client || admin) && (
                 <details>
-                  <summary>Reschedule</summary>
+                  <summary>{hi ? "समय बदलें" : "Reschedule"}</summary>
                   <Form
                     action="reschedule"
                     fields={fields}
-                    label="Confirm new slot"
+                    label={hi ? "नया समय चुनें" : "Confirm new slot"}
                   >
                     <Slot />
                   </Form>
@@ -291,7 +300,7 @@ export function Visits() {
             ))}
             {!admin && !issue && (
               <details>
-                <summary>Report an issue</summary>
+                <summary>{hi ? "शिकायत दर्ज करें" : "Report an issue"}</summary>
                 <Form action="dispute" fields={fields} label="Open ticket">
                   <Field
                     name="reason"
