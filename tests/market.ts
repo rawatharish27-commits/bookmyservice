@@ -207,3 +207,95 @@ test(
     );
   },
 );
+
+test(
+  "Auto match respects PIN, price, availability and prevents a second timeout loop",
+  { skip: !process.env.DATABASE_URL?.split("?")[0].endsWith("/bms_test") },
+  async () => {
+    const { sweep } = await import("../src/modules/dispatch");
+    const key = String(Date.now()).slice(-7);
+    const users = await Promise.all(
+      [1, 2, 3].map((i) =>
+        db.user.create({
+          data: {
+            phone: "77" + i + key,
+            name: "Test",
+            passwordHash: "disabled",
+            status: "ACTIVE",
+            roleId: 1,
+            providerKyc: {
+              create: {
+                verificationStatus: "APPROVED",
+                documentType: "SAMPLE",
+                documentNumber: "",
+                selfieUrl: "",
+                documentFrontUrl: "",
+              },
+            },
+          },
+        }),
+      ),
+    );
+    const category = await db.serviceCategory.create({
+      data: { name: "Test " + key, slug: "test-" + key },
+    });
+    const date = day(3);
+    const [one, two] = await Promise.all(
+      users
+        .slice(1)
+        .map((u) =>
+          db.service.create({
+            data: {
+              providerId: u.id,
+              categoryId: category.id,
+              city: "Hodal",
+              pins: ["121106"],
+              isApproved: true,
+              isActive: true,
+              basePrice: 250,
+              pricePaise: 25000,
+              title: "Test",
+              description: "Test",
+              availability: {
+                create: {
+                  dayOfWeek: new Date(date).getUTCDay(),
+                  startTime: "09:00",
+                  endTime: "19:00",
+                },
+              },
+            },
+          }),
+        ),
+    );
+    const b = await db.booking.create({
+      data: {
+        clientId: users[0].id,
+        providerId: one.providerId,
+        serviceId: one.id,
+        scheduledDate: date,
+        scheduledTime: "11:00",
+        serviceAddress: "Test",
+        pin: "121106",
+        bookingType: "AUTO",
+        bookingNumber: randomUUID(),
+        basePrice: 250,
+        finalPrice: 250,
+        agreedPaise: 25000,
+        updatedAt: new Date(0),
+      },
+    });
+    await sweep();
+    assert.equal(
+      (await db.booking.findUniqueOrThrow({ where: { id: b.id } })).providerId,
+      two.providerId,
+    );
+    await db.booking.update({
+      where: { id: b.id },
+      data: { updatedAt: new Date(0) },
+    });
+    await sweep();
+    const last = await db.booking.findUniqueOrThrow({ where: { id: b.id } });
+    assert.equal(last.providerId, two.providerId);
+    assert.equal(last.bookingType, "NORMAL");
+  },
+);

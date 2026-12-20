@@ -6,7 +6,7 @@ COPY package*.json ./
 RUN npm ci --include=dev --no-audit --no-fund && npm cache clean --force
 COPY . .
 RUN npm run build && chown -R node:node /app/.next
-ENV NODE_ENV=production PORT=3000 COOKIE_SECURE=true
+ENV NODE_ENV=production DISPATCH_WORKER=true PORT=3000 COOKIE_SECURE=true
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --start-period=60s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1))"

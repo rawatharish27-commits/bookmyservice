@@ -208,6 +208,16 @@ export function Billing() {
   const { data, view, hi } = useMarket();
   const [n, set] = useState(8);
   const ops = view === "Admin";
+  const period = data.period;
+  const current = data.charges.filter((c) => c.month === period);
+  const billed = current.reduce((v, c) => v + (c._sum.paise || 0), 0);
+  const settled = data.transfers
+    .filter((t) => t.month === period && t.status === "CONFIRMED")
+    .reduce((v, t) => v + t.paise, 0);
+  const issued = data.transfers
+    .filter((t) => t.month === period && t.status === "SUBMITTED")
+    .reduce((v, t) => v + t.paise, 0);
+
   return (
     <article className="bill">
       <h2>{hi ? "मासिक प्लेटफ़ॉर्म शुल्क" : "Monthly platform fees"}</h2>
@@ -231,7 +241,31 @@ export function Billing() {
           />
         </label>
       </details>
-      {!data.charges.length && <b>₹0 due</b>}
+      <h3>{period} · IST</h3>
+      <div className="metrics">
+        {[
+          ["Billed", billed],
+          ["Verified", settled],
+          ["In review", issued],
+          ["Outstanding", billed - settled],
+        ].map(([label, amount]) => (
+          <div className="stat" key={label}>
+            {label}
+            <b>{rupees(+amount)}</b>
+          </div>
+        ))}
+      </div>
+      {!ops && data.ledger.length > 0 && (
+        <details>
+          <summary>Recent charge history</summary>
+          {data.ledger.map((r) => (
+            <p key={r.booking.bookingNumber}>
+              {r.month} · {r.booking.bookingNumber} · {rupees(r.paise)}
+            </p>
+          ))}
+        </details>
+      )}
+
       {data.charges.map((c) => {
         const payments = data.transfers.filter(
           (p) => p.month === c.month && p.providerId === c.providerId,
@@ -247,7 +281,7 @@ export function Billing() {
               {c.month} · {c._count} customers · {rupees(due)} due
             </b>
             <p>
-              {ops && c.providerId + " · "}Billed {rupees(c._sum.paise || 0)} ·
+              {ops && c.provider + " · "}Billed {rupees(c._sum.paise || 0)} ·
               Paid {rupees(paid)}
             </p>
             {!ops &&

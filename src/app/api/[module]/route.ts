@@ -1,3 +1,4 @@
+import { device } from "@/modules/push";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -113,6 +114,8 @@ export async function POST(req: NextRequest, ctx: Route) {
         403,
       );
     }
+    if (d.action === "enablePush" || d.action === "disablePush")
+      return NextResponse.json(await device(d, token));
     if (bookingActions.includes(d.action))
       return NextResponse.json(await booking(d, u));
     if (["settle", "approveTransfer", "rejectTransfer"].includes(d.action))

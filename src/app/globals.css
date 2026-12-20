@@ -600,3 +600,13 @@ footer {
     background: white;
   }
 }
+.stat {
+  padding: 15px;
+  background: #edf3ff;
+  border-radius: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stat b {
+  font-size: clamp(18px, 2vw, 28px);
+}

@@ -68,19 +68,17 @@ export async function auth(d: Input, u: Actor | null, token: string) {
           },
         });
       const mail = await import("nodemailer");
-      await mail
-        .createTransport(process.env.SMTP_URL)
-        .sendMail({
-          from: process.env.MAIL_FROM,
-          to: user.email,
-          subject: "BookMyService · " + d.action,
-          text:
-            "Your private " +
-            d.action +
-            " code is " +
-            code +
-            ". Expires in 15 minutes.",
-        });
+      await mail.createTransport(process.env.SMTP_URL).sendMail({
+        from: process.env.MAIL_FROM,
+        to: user.email,
+        subject: "BookMyService · " + d.action,
+        text:
+          "Your private " +
+          d.action +
+          " code is " +
+          code +
+          ". Expires in 15 minutes.",
+      });
     }
     return { message: "If eligible, a code was sent. Check your inbox." };
   }
@@ -108,7 +106,10 @@ export async function auth(d: Input, u: Actor | null, token: string) {
     check(user, "Invalid credentials", 401);
     if (d.action === "password")
       check(
-        await verifyPassword(text(d.old, 1, 128), user.passwordHash),
+        await verifyPassword(
+          z.string().min(1).max(128).parse(d.old),
+          user.passwordHash,
+        ),
         "Incorrect current password",
         401,
       );

@@ -179,6 +179,11 @@ export function Account({ referral }: { referral: string }) {
         </article>
         <article>
           <h2>Security</h2>
+          {!u.email && (
+            <Form action="addEmail" label="Add recovery email">
+              <Field type="email" name="email" label="Email" />
+            </Form>
+          )}
           {u.email && !u.verified && data.smtp && (
             <>
               <Form action="sendVerification" label="Send email code" />

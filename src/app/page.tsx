@@ -11,6 +11,7 @@ import {
   Agreement,
 } from "@/components/shared";
 import { Explore } from "@/components/discovery";
+import { DeviceAlerts } from "@/components/device-alerts";
 import { Account } from "@/components/account";
 import { cities, state } from "@/lib/catalog";
 const Admin = dynamic(() =>
@@ -134,14 +135,16 @@ export default function Home() {
         (v) => v.toLowerCase() === part || v === url.searchParams.get("city"),
       ) || (cities.includes(saved) ? saved : cities[0]);
     const start = {
-      view: "Explore",
+      view: url.searchParams.has("alerts")
+        ? "Alerts"
+        : history.state?.view || "Explore",
       city: c,
       partner: url.searchParams.get("partner") || "",
       slug: cat || "",
     };
     history.replaceState({ ...start }, "", url);
     nav(start);
-    mounted.current = true;
+    mounted.current = false;
     const pop = () => {
       nav(
         history.state?.view
@@ -159,7 +162,10 @@ export default function Home() {
     return () => window.removeEventListener("popstate", pop);
   }, []);
   useEffect(() => {
-    if (!mounted.current) return;
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
     refresh(params);
     function poll() {
       if (
@@ -391,6 +397,7 @@ export default function Home() {
             ) : view === "Alerts" ? (
               <article>
                 <h1>Alerts · {count}</h1>
+                <DeviceAlerts />
                 <Form action="read" label="Mark all read" />
                 {data.notifications.map((n) => (
                   <div key={n.id} className="line">

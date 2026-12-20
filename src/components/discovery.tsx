@@ -105,13 +105,13 @@ export function Explore({
             slug,
             partner,
             q,
-            pin: String(new FormData(e.currentTarget).get("pin")),
+            pin: String(new FormData(e.currentTarget).get("filterPin")),
           });
         }}
       >
         <input
           aria-label="PIN code"
-          name="pin"
+          name="filterPin"
           pattern="[1-9][0-9]{5}"
           defaultValue={pin}
           inputMode="numeric"
@@ -268,6 +268,14 @@ function Service({ item: s }: { item: Listing }) {
                   <input name="save" type="checkbox" />
                   Save address
                 </label>
+                {data.worker && (
+                  <label className="check">
+                    <input type="checkbox" name="auto" />
+                    Auto-match another approved provider if declined or
+                    unanswered for 30 minutes. Same category and time, equal or
+                    lower price. Confirm scope with the replacement.
+                  </label>
+                )}
                 <b>Total {rupees(s.pricePaise)} · ₹0 platform fee</b>
               </Form>
             </details>

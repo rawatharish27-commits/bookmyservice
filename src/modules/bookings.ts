@@ -13,18 +13,7 @@ import { db } from "../lib/db";
 import { flow, day, times, rupees } from "../lib/catalog";
 import { accrue } from "./billing";
 import { randomUUID } from "node:crypto";
-export const live = {
-  isActive: true,
-  isApproved: true,
-  deletedAt: null,
-  category: { isActive: true },
-  provider: {
-    status: "ACTIVE",
-    online: true,
-    deletedAt: null,
-    providerKyc: { some: { verificationStatus: "APPROVED" } },
-  },
-};
+import { live, passOffer } from "./dispatch";
 async function available(
   tx: Tx,
   serviceId: string,
@@ -133,6 +122,7 @@ export async function booking(d: Input, u: Actor) {
           finalPrice: s.basePrice,
           agreedPaise: s.pricePaise,
           platformFee: 0,
+          bookingType: d.auto === "on" ? "AUTO" : "NORMAL",
           specialInstructions: d.notes?.slice(0, 400),
           timeline: { create: { status: "PENDING", performedBy: u.id } },
         },
@@ -247,6 +237,17 @@ export async function booking(d: Input, u: Actor) {
       });
     } else if (d.action === "cancel") {
       check(early || (staff && open && i >= 0 && i < 6));
+      if (
+        provider &&
+        i === 0 &&
+        b.bookingType === "AUTO" &&
+        !open &&
+        !b.quotedPaise &&
+        Date.parse(b.scheduledDate + "T" + b.scheduledTime + ":00+05:30") >
+          Date.now() &&
+        (await passOffer(tx, b, "Provider declined"))
+      )
+        return { message: "Request passed to another provider." };
       status = "CANCELLED";
       patch.cancelledBy = u.id;
       patch.cancelledAt = now;
@@ -293,6 +294,8 @@ export async function booking(d: Input, u: Actor) {
       Object.assign(patch, {
         scheduledDate: d.date,
         scheduledTime: d.time,
+        assignedAt: null,
+        bookingType: "NORMAL",
         quotedPaise: null,
         acceptedAt: null,
         onTheWayAt: null,
@@ -337,7 +340,15 @@ export async function booking(d: Input, u: Actor) {
       check(i === 5 ? client : provider && u.approved);
       status = flow[i + 1];
       event = status;
-      if (i === 0) patch.acceptedAt = now;
+      if (i === 0) {
+        check(
+          Date.parse(b.scheduledDate + "T" + b.scheduledTime + ":00+05:30") >
+            Date.now(),
+          "This slot has passed. Reschedule first.",
+          409,
+        );
+        patch.acceptedAt = now;
+      }
       if (i === 1) patch.onTheWayAt = now;
       if (i === 2) patch.arrivedAt = now;
       if (i === 3) {

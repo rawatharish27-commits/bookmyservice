@@ -734,9 +734,10 @@ model BookingTimeline {
 }
 
 model Session {
-  token   String   @id
+  push    PushDevice?
+  token   String      @id
   userId  String
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   expires DateTime
 
   @@index([expires])
@@ -805,4 +806,14 @@ model Waitlist {
   categoryId Int
 
   @@unique([clientId, city, categoryId])
+}
+
+model PushDevice {
+  token    String   @id
+  session  Session  @relation(fields: [token], references: [token], onDelete: Cascade)
+  endpoint String   @unique
+  auth     String
+  p256dh   String
+  cursor   DateTime @default(now())
+  failures Int      @default(0)
 }

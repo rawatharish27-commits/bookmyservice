@@ -27,6 +27,16 @@ export async function change(d: Input, u: Actor) {
         });
         break;
       }
+      case "addEmail": {
+        const email = text(d.email, 5, 240).toLowerCase();
+        check(
+          !u.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email),
+          "Enter a valid email.",
+          400,
+        );
+        await tx.user.update({ where, data: { email, emailVerified: false } });
+        break;
+      }
       case "profile":
         check(cities.includes(d.city));
         await tx.user.update({

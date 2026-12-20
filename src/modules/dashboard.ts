@@ -1,6 +1,7 @@
+import { pushKey } from "./push";
 import { db } from "../lib/db";
 import { Actor, Input, admin, policies } from "./core";
-import { live } from "./bookings";
+import { live } from "./dispatch";
 import { month, cities } from "../lib/catalog";
 const person = { id: true, name: true };
 const roleView = { ...person, phone: true };
@@ -58,13 +59,22 @@ export async function dashboard(d: Input, u: Actor | null) {
             : {}),
         },
         include: listing,
+        omit: {
+          address: true,
+          latitude: true,
+          longitude: true,
+          rejectionReason: true,
+          approvedBy: true,
+        },
         orderBy: [{ averageRating: "desc" }, { id: "asc" }],
         take: size + 1,
         skip: d.view === "Explore" ? page * size : 0,
       })
     : [];
   const base = {
+    worker: process.env.DISPATCH_WORKER === "true",
     user: u,
+    pushKey: pushKey(),
     services,
     locations,
     categories,
@@ -158,12 +168,40 @@ export async function dashboard(d: Input, u: Actor | null) {
     }),
   ]);
   const consoleData = ops ? await administrative(page, q) : null;
+  const owners = ops
+    ? await db.user.findMany({
+        where: { id: { in: [...new Set(charges.map((c) => c.providerId))] } },
+        select: roleView,
+      })
+    : [];
+  const directory = new Map(
+    owners.map((o) => [o.id, o.name + " · " + o.phone]),
+  );
+  const ledger = pro
+    ? await db.providerCharge.findMany({
+        where: { providerId: u.id },
+        select: {
+          month: true,
+          paise: true,
+          createdAt: true,
+          booking: { select: { bookingNumber: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      })
+    : [];
+
   return {
     ...base,
     consent: !!consent,
     bookings: bookings.map(
       ({ otpCode, otpVerified, serviceLatitude, serviceLongitude, ...b }) => ({
         ...b,
+        ...(!ops &&
+        b.clientId === u.id &&
+        ["PENDING", "CANCELLED"].includes(b.status)
+          ? { provider: { ...b.provider, phone: "" } }
+          : {}),
         ...(!ops &&
         b.providerId === u.id &&
         ["PENDING", "COMPLETED", "CANCELLED"].includes(b.status)
@@ -179,7 +217,11 @@ export async function dashboard(d: Input, u: Actor | null) {
     saved,
     owned,
     invites,
-    charges,
+    charges: charges.map((c) => ({
+      ...c,
+      provider: directory.get(c.providerId),
+    })),
+    ledger,
     transfers,
     totals,
     earnings: earnings._sum.agreedPaise || 0,
