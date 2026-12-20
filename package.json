@@ -28,7 +28,7 @@
     "zod": "^4.3.0"
   },
   "devDependencies": {
-    "@types/node": "^24",
+    "@types/node": "^26",
     "@types/nodemailer": "^8",
     "@types/react": "^19",
     "prettier": "^3.8",
