@@ -1,3 +1,4 @@
+import { gatewayEnabled } from "./gateway";
 import { allowed } from "../lib/access";
 import { businessStats } from "./commerce";
 import { boost } from "../lib/catalog";
@@ -73,7 +74,7 @@ export async function dashboard(d: Input, u: Actor | null) {
             pricePaise: true,
             provider: { select: person },
           },
-          take: 6,
+          distinct: ["providerId"],
           orderBy: { updatedAt: "desc" },
         })
       : [];
@@ -278,6 +279,7 @@ export async function dashboard(d: Input, u: Actor | null) {
 
   return {
     ...base,
+    gateway: gatewayEnabled(),
     report: can("Overview") ? await businessStats() : null,
     portfolio:
       can("Commerce") || pro

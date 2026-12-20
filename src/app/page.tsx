@@ -1,5 +1,5 @@
+"use client";
 import { staffRole } from "@/lib/access";
-("use client");
 import { useState, useRef, useEffect } from "react";
 import { DownloadApp } from "@/components/welcome";
 import dynamic from "next/dynamic";

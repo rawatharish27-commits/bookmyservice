@@ -55,6 +55,17 @@ export function ProviderDashboard() {
               </button>
             ))}
           </div>
+          {data.charges.some(
+            (c) => c.month === data.period && c._count >= 15,
+          ) &&
+            panel === 0 && (
+              <button className="outline" onClick={() => set(3)}>
+                {hi
+                  ? "15+ ग्राहक • अगले 30 दिन के लिए Growth की तुलना करें"
+                  : "15+ customers • Compare Growth for the next 30 days"}{" "}
+                →
+              </button>
+            )}
           {panel === 3 && <Sales />}
           {(panel === 0 || panel === 2) && (
             <div className="ledger">

@@ -186,6 +186,12 @@ export function Sales({ admin = false }: { admin?: boolean }) {
                 <p>
                   {t("पहले से चालू या जाँच जारी है।", "Active or pending review.")}
                 </p>
+              ) : data.gateway ? (
+                <Form
+                  action="checkout"
+                  fields={{ kind: k }}
+                  label={t("भुगतान लिंक बनाएँ", "Create Razorpay link")}
+                />
               ) : data.upi ? (
                 <>
                   <a
@@ -246,28 +252,54 @@ export function Sales({ admin = false }: { admin?: boolean }) {
                   timeZone: "Asia/Kolkata",
                 })}
           </p>
-          {admin && s.status === "SUBMITTED" && (
-            <>
-              <Form
-                action="confirmSale"
-                fields={{ id: s.id }}
-                label="Verify & activate"
-                confirm={
-                  "Bank credit checked for " +
-                  s.reference +
-                  " · " +
-                  rupees(s.paise) +
-                  "?"
-                }
-              />
-              <Form
-                action="rejectSale"
-                fields={{ id: s.id }}
-                label="Reject"
-                style="danger"
-              />
-            </>
-          )}
+          {!admin &&
+            s.reference.startsWith("plink_") &&
+            s.status === "SUBMITTED" && (
+              <>
+                <a
+                  href={s.url || "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("भुगतान करें", "Pay online")} ↗
+                </a>
+                <p>
+                  {t(
+                    "पैसे देने के बाद वापस आकर नीचे जाँचें।",
+                    "Return here after paying to activate.",
+                  )}
+                </p>
+                <Form
+                  action="checkPayment"
+                  fields={{ id: s.id }}
+                  label={t("भुगतान जाँचें", "Verify payment")}
+                />
+              </>
+            )}
+          {admin &&
+            !s.reference.startsWith("plink_") &&
+            s.status === "SUBMITTED" && (
+              <>
+                <Form
+                  action="confirmSale"
+                  fields={{ id: s.id }}
+                  label="Verify & activate"
+                  confirm={
+                    "Bank credit checked for " +
+                    s.reference +
+                    " · " +
+                    rupees(s.paise) +
+                    "?"
+                  }
+                />
+                <Form
+                  action="rejectSale"
+                  fields={{ id: s.id }}
+                  label="Reject"
+                  style="danger"
+                />
+              </>
+            )}
           {s.kind === "AD" && (
             <>
               <p>

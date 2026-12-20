@@ -141,7 +141,8 @@ export async function commerce(d: Input, u: Actor) {
         await tx.sale.update({ where: { id: row.id }, data: { ends: now } });
       } else {
         check(
-          row.ownerId !== u.id &&
+          !row.reference.startsWith("plink_") &&
+            row.ownerId !== u.id &&
             row.status === "SUBMITTED" &&
             Object.hasOwn(plans, row.kind),
         );

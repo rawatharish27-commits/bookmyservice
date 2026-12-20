@@ -1,3 +1,5 @@
+import { gateway } from "../src/modules/gateway";
+import { permit } from "../src/lib/access";
 import { commerce } from "../src/modules/commerce";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -255,6 +257,64 @@ test(
       );
       const denied = await dashboard({ view: "Admin" }, stranger);
       assert("report" in denied && !denied.report && !denied.consoleData);
+      const reviewer = { ...stranger, role: "VERIFICATION" };
+      const limited = await dashboard({ view: "Admin" }, reviewer);
+      assert(
+        "bookings" in limited &&
+          !limited.report &&
+          !limited.portfolio.length &&
+          !limited.transfers.length &&
+          !limited.bookings.length &&
+          !limited.consoleData?.users.length,
+      );
+      assert(
+        !permit("SUPPORT", "confirmSale") &&
+          !permit("FINANCE", "publish") &&
+          permit("VERIFICATION", "publish"),
+      );
+      await assert.rejects(change({ action: "area", id: "invalid" }, reviewer));
+      const saveFetch = global.fetch;
+      const keys = [
+        process.env.RAZORPAY_KEY_ID,
+        process.env.RAZORPAY_KEY_SECRET,
+      ];
+      try {
+        process.env.RAZORPAY_KEY_ID = "test";
+        process.env.RAZORPAY_KEY_SECRET = "test";
+        const id = "plink_" + suffix;
+        let value = 1;
+        global.fetch = async (_url, opts) =>
+          Response.json({
+            id,
+            reference_id: opts?.body
+              ? JSON.parse(String(opts.body)).reference_id
+              : undefined,
+            short_url: "https://rzp.io/demo",
+            currency: "INR",
+            notes: { provider: pro.id, kind: "DAY" },
+            amount: 1900,
+            amount_paid: value,
+            status: "paid",
+          });
+        await gateway({ action: "checkout", kind: "DAY" }, pro);
+        const item = await db.sale.findUniqueOrThrow({
+          where: { reference: id },
+        });
+        const confirm = { action: "checkPayment", id: item.id };
+        await assert.rejects(gateway(confirm, pro));
+        await assert.rejects(
+          commerce({ action: "confirmSale", id: item.id }, owner),
+        );
+        value = 1900;
+        await gateway(confirm, pro);
+        await assert.rejects(gateway(confirm, pro));
+      } finally {
+        global.fetch = saveFetch;
+        ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"].forEach((k, i) => {
+          if (keys[i]) process.env[k] = keys[i];
+          else delete process.env[k];
+        });
+      }
     } finally {
       if (prev === undefined) delete process.env.PLATFORM_UPI;
       else process.env.PLATFORM_UPI = prev;

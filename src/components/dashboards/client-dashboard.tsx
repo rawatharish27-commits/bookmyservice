@@ -122,6 +122,33 @@ export function Visits() {
               )}{" "}
               · {b.serviceAddress}
             </p>
+            {client && b.status === "COMPLETED" && (
+              <button
+                className="outline"
+                onClick={() =>
+                  go("Explore", {
+                    partner: b.providerId,
+                    city: b.service.city || user.city || "",
+                  })
+                }
+              >
+                {hi ? "फिर से बुक करें" : "Book again"} →
+              </button>
+            )}
+            {(client || provider) && i >= 1 && i <= 3 && (
+              <p>
+                <a
+                  download={"visit-" + b.bookingNumber + ".ics"}
+                  href={calendar(
+                    b.scheduledDate,
+                    b.scheduledTime,
+                    b.bookingNumber,
+                  )}
+                >
+                  {hi ? "कैलेंडर में जोड़ें" : "Add to calendar"}
+                </a>
+              </p>
+            )}
             {b.specialInstructions && <p>{b.specialInstructions}</p>}
             {b.cancellationReason && <p>Cancelled · {b.cancellationReason}</p>}
             <div className="actions">
@@ -391,5 +418,35 @@ export function Visits() {
         );
       })}
     </section>
+  );
+}
+
+function calendar(date: string, time: string, id: string) {
+  const start = Date.parse(date + "T" + time + ":00+05:30");
+  const utc = (n: number) =>
+    new Date(n).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  return (
+    "data:text/calendar;charset=utf-8," +
+    encodeURIComponent(
+      [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//BookMyService//Visits//EN",
+        "BEGIN:VEVENT",
+        "UID:" + id + "@bookmyservice",
+        "DTSTAMP:" + utc(Date.now()),
+        "DTSTART:" + utc(start),
+        "DTEND:" + utc(start + 7200000),
+        "SUMMARY:BookMyService " + id,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT30M",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Service visit",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+      ].join("\r\n"),
+    )
   );
 }

@@ -11,11 +11,12 @@ export function proxy(request: NextRequest) {
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(self)",
+    "camera=(), microphone=(self), geolocation=(self)",
   );
 
   // Cache static assets
   if (
+    request.nextUrl.pathname !== "/sw.js" &&
     request.nextUrl.pathname.match(/\.(js|css|png|jpg|jpeg|svg|ico|woff2?)$/)
   ) {
     response.headers.set(

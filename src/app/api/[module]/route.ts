@@ -1,3 +1,4 @@
+import { gateway } from "@/modules/gateway";
 import { allowed, permit } from "@/lib/access";
 import { commerce, saleActions } from "@/modules/commerce";
 import { device } from "@/modules/push";
@@ -119,6 +120,8 @@ export async function POST(req: NextRequest, ctx: Route) {
     }
     if (d.action === "enablePush" || d.action === "disablePush")
       return NextResponse.json(await device(d, token));
+    if (["checkout", "checkPayment"].includes(d.action))
+      return NextResponse.json(await gateway(d, u));
     if (saleActions.includes(d.action))
       return NextResponse.json(await commerce(d, u));
     if (admin(u.role))
