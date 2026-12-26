@@ -87,7 +87,7 @@ jobs:
         env:
           SITE: ${{ vars.BMS_HOST || 'example.invalid' }}
         run: gradle -p android bundleRelease "-Psite=$SITE" "-PreleaseNumber=$GITHUB_RUN_NUMBER" --no-daemon
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: vars.BMS_HOST != ''
         with:
           name: unsigned-play-bundle
